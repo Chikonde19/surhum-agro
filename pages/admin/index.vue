@@ -1,0 +1,343 @@
+<script setup>
+definePageMeta({ middleware: 'admin' })
+
+useHead({
+  title: 'Admin | SURHUM AGRO',
+  meta: [{ name: 'description', content: 'Manage SURHUM AGRO products, customers, enquiries and quote requests.' }]
+})
+
+const tabs = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'products', label: 'Products' },
+  { id: 'customers', label: 'Customers' },
+  { id: 'enquiries', label: 'Enquiries' },
+  { id: 'orders', label: 'Order requests' }
+]
+
+const activeTab = ref('overview')
+const loading = ref(false)
+const error = ref('')
+const notice = ref('')
+const overview = ref({ customers: 0, disabledCustomers: 0, products: 0, openEnquiries: 0, openOrders: 0 })
+const products = ref([])
+const customers = ref([])
+const enquiries = ref([])
+const orders = ref([])
+const editingId = ref('')
+const pointsText = ref('')
+const savingEnquiryId = ref('')
+const savingOrderId = ref('')
+const imageInput = ref(null)
+const imageBusy = ref(false)
+const productForm = reactive({
+  id: '', name: '', category: '', summary: '', description: '', image: '', imageAlt: '', price: '', icon: '🌱', isActive: true
+})
+
+const productFields = [
+  { key: 'name', label: 'Product name', type: 'text' },
+  { key: 'id', label: 'URL key', type: 'text' },
+  { key: 'category', label: 'Category', type: 'text' },
+  { key: 'summary', label: 'Short summary', type: 'textarea' },
+  { key: 'description', label: 'Product description', type: 'textarea' },
+  { key: 'imageAlt', label: 'Image description', type: 'text' },
+  { key: 'icon', label: 'Icon', type: 'text' }
+]
+
+async function loadAdminData() {
+  loading.value = true
+  error.value = ''
+  try {
+    const productList = await $fetch('/api/admin/products')
+    const [summary, customerList, enquiryList, orderList] = await Promise.all([
+      $fetch('/api/admin/overview'),
+      $fetch('/api/admin/customers'),
+      $fetch('/api/admin/enquiries'),
+      $fetch('/api/admin/orders')
+    ])
+    overview.value = summary
+    products.value = productList
+    customers.value = customerList
+    enquiries.value = enquiryList
+    orders.value = orderList
+  } catch (requestError) {
+    error.value = requestError?.data?.statusMessage || 'Could not load admin data. Check the database connection and retry.'
+  } finally {
+    loading.value = false
+  }
+}
+
+function resetProductForm() {
+  editingId.value = ''
+  pointsText.value = ''
+  Object.assign(productForm, {
+    id: '', name: '', category: '', summary: '', description: '', image: '', imageAlt: '', price: '', icon: '🌱', isActive: true
+  })
+  if (imageInput.value) imageInput.value.value = ''
+}
+
+async function handleProductImage(event) {
+  const file = event.target.files?.[0]
+  if (!file) return
+  error.value = ''
+
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    error.value = 'Choose a JPG, PNG, or WebP image.'
+    event.target.value = ''
+    return
+  }
+  if (file.size > 12 * 1024 * 1024) {
+    error.value = 'Choose an image smaller than 12 MB.'
+    event.target.value = ''
+    return
+  }
+
+  imageBusy.value = true
+  try {
+    const objectUrl = URL.createObjectURL(file)
+    const image = new Image()
+    image.src = objectUrl
+    await image.decode()
+    URL.revokeObjectURL(objectUrl)
+
+    const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(image.naturalWidth * scale)
+    canvas.height = Math.round(image.naturalHeight * scale)
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Could not prepare this image.')
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.78))
+
+    if (!blob || blob.size > 650 * 1024) {
+      throw new Error('This image is too large after compression. Choose a smaller image.')
+    }
+
+    productForm.image = await new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result)
+      reader.onerror = () => reject(new Error('Could not read this image.'))
+      reader.readAsDataURL(blob)
+    })
+  } catch (uploadError) {
+    error.value = uploadError.message || 'Could not process this image.'
+    event.target.value = ''
+  } finally {
+    imageBusy.value = false
+  }
+}
+
+function editProduct(product) {
+  editingId.value = product.id
+  pointsText.value = (product.points || []).join('\n')
+  Object.assign(productForm, {
+    id: product.id,
+    name: product.name,
+    category: product.category,
+    summary: product.summary,
+    description: product.description,
+    image: product.image,
+    imageAlt: product.imageAlt,
+    price: product.price ?? '',
+    icon: product.icon,
+    isActive: product.isActive !== false
+  })
+  activeTab.value = 'products'
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+async function saveProduct() {
+  notice.value = ''
+  error.value = ''
+  if (imageBusy.value) return
+  if (!productForm.image) {
+    error.value = 'Add a product image before saving.'
+    return
+  }
+  const body = { ...productForm, price: Number(productForm.price), points: pointsText.value.split('\n').map((point) => point.trim()).filter(Boolean) }
+  try {
+    await $fetch(editingId.value ? `/api/admin/products/${editingId.value}` : '/api/admin/products', {
+      method: editingId.value ? 'PUT' : 'POST',
+      body
+    })
+    notice.value = editingId.value ? 'Product updated.' : 'Product added.'
+    resetProductForm()
+    await loadAdminData()
+  } catch (requestError) {
+    error.value = requestError?.data?.statusMessage || 'Could not save this product.'
+  }
+}
+
+async function archiveProduct(product) {
+  if (!window.confirm(`Archive ${product.name}? It will no longer appear in the public catalogue.`)) return
+  try {
+    await $fetch(`/api/admin/products/${product.id}`, { method: 'DELETE' })
+    notice.value = `${product.name} archived.`
+    await loadAdminData()
+  } catch (requestError) {
+    error.value = requestError?.data?.statusMessage || 'Could not archive this product.'
+  }
+}
+
+async function updateEnquiry(enquiry) {
+  savingEnquiryId.value = enquiry.id
+  error.value = ''
+  notice.value = ''
+  try {
+    await $fetch(`/api/admin/enquiries/${enquiry.id}`, {
+      method: 'PUT',
+      body: { status: enquiry.status, adminNote: enquiry.adminNote || '' }
+    })
+    notice.value = 'Enquiry updated.'
+    await loadAdminData()
+  } catch (requestError) {
+    error.value = requestError?.data?.statusMessage || 'Could not update this enquiry.'
+  } finally {
+    savingEnquiryId.value = ''
+  }
+}
+
+async function updateOrder(order) {
+  error.value = ''
+  notice.value = ''
+  const quoteAmount = order.quoteAmount === '' || order.quoteAmount === null ? null : Number(order.quoteAmount)
+  if (['quoted', 'completed'].includes(order.status) && quoteAmount === null) {
+    error.value = 'Enter a quote amount before marking this request quoted or completed.'
+    return
+  }
+
+  savingOrderId.value = order.id
+  try {
+    const response = await $fetch(`/api/admin/orders/${order.id}`, {
+      method: 'PUT',
+      body: { status: order.status, adminNote: order.adminNote || '', quoteAmount }
+    })
+    await loadAdminData()
+    if (response.confirmationEmailSent === false) error.value = response.message
+    else notice.value = response.message || 'Order request updated.'
+  } catch (requestError) {
+    error.value = requestError?.data?.statusMessage || 'Could not update this order request.'
+  } finally {
+    savingOrderId.value = ''
+  }
+}
+
+async function toggleCustomer(customer) {
+  try {
+    await $fetch(`/api/admin/customers/${customer.id}`, {
+      method: 'PUT',
+      body: { isActive: !customer.isActive }
+    })
+    notice.value = `${customer.name}'s account ${customer.isActive ? 'disabled' : 'enabled'}.`
+    await loadAdminData()
+  } catch (requestError) {
+    error.value = requestError?.data?.statusMessage || 'Could not update this customer account.'
+  }
+}
+
+async function handleLogout() {
+  await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined)
+  await navigateTo('/login')
+}
+
+onMounted(loadAdminData)
+</script>
+
+<template>
+  <main class="min-h-screen bg-[#f4f6f0] text-[#203126]">
+    <header class="bg-[#173d2c] text-white">
+      <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
+        <div>
+          <NuxtLink to="/" class="text-sm font-extrabold tracking-tight">SURHUM <span class="text-lime-300">AGRO</span></NuxtLink>
+          <p class="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/60">Administrator workspace</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <NuxtLink to="/" class="text-xs font-semibold text-white/75 hover:text-white">View site</NuxtLink>
+          <button type="button" class="rounded border border-white/25 px-3 py-2 text-xs font-bold hover:bg-white/10" @click="handleLogout">Log out</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:py-10">
+      <div class="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div><p class="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#779647]">SURHUM AGRO</p><h1 class="font-serif text-4xl text-[#173d2c]">Admin dashboard</h1><p class="mt-2 text-sm text-[#7b8478]">Manage the catalogue, customer accounts, enquiries and quote requests.</p></div>
+        <button type="button" class="rounded-lg border border-[#cfd9c6] bg-white px-4 py-2.5 text-xs font-bold text-[#36543a] hover:border-[#83a94b]" :disabled="loading" @click="loadAdminData">{{ loading ? 'Refreshing…' : 'Refresh data' }}</button>
+      </div>
+
+      <p v-if="error" role="alert" class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ error }}</p>
+      <p v-if="notice" role="status" class="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900">{{ notice }}</p>
+
+      <nav class="mb-7 flex gap-2 overflow-x-auto border-b border-[#dfe5d9] pb-3" aria-label="Admin sections">
+        <button v-for="item in tabs" :key="item.id" type="button" :aria-current="activeTab === item.id ? 'page' : undefined" :class="['whitespace-nowrap rounded-lg px-4 py-2.5 text-xs font-bold', activeTab === item.id ? 'bg-[#173d2c] text-white' : 'bg-white text-[#526252] hover:bg-[#edf3e5]']" @click="activeTab = item.id">{{ item.label }}</button>
+      </nav>
+
+      <section v-if="activeTab === 'overview'" aria-labelledby="overview-title">
+        <h2 id="overview-title" class="sr-only">Overview</h2>
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <article v-for="stat in [{ label: 'Customers', value: overview.customers }, { label: 'Disabled accounts', value: overview.disabledCustomers }, { label: 'Active products', value: overview.products }, { label: 'Open enquiries', value: overview.openEnquiries }, { label: 'Open order requests', value: overview.openOrders }]" :key="stat.label" class="rounded-xl border border-[#e3e9de] bg-white p-5 shadow-sm">
+            <p class="text-xs font-semibold text-[#758071]">{{ stat.label }}</p><p class="mt-3 font-serif text-4xl text-[#173d2c]">{{ stat.value }}</p>
+          </article>
+        </div>
+        <div class="mt-6 rounded-xl border border-[#e3e9de] bg-white p-5 text-sm leading-6 text-[#637064]">
+          <h2 class="mb-2 font-bold text-[#294432]">Order workflow</h2>
+          <p>Customers submit quote requests from product pages. Review the request, enter a quote amount in ZMW, and update its status. This portal does not take payment or confirm stock automatically.</p>
+        </div>
+      </section>
+
+      <section v-else-if="activeTab === 'products'" class="grid gap-6 xl:grid-cols-[minmax(300px,0.8fr)_1.2fr]" aria-labelledby="products-title">
+        <form class="h-fit space-y-4 rounded-xl border border-[#e3e9de] bg-white p-5 shadow-sm" @submit.prevent="saveProduct">
+          <div class="flex items-center justify-between gap-3"><h2 id="products-title" class="font-serif text-2xl text-[#173d2c]">{{ editingId ? 'Edit product' : 'Add a product' }}</h2><button v-if="editingId" type="button" class="text-xs font-semibold text-[#66843c] hover:underline" @click="resetProductForm">Cancel</button></div>
+          <div class="space-y-2">
+            <label class="block text-xs font-bold text-[#364538]">Product photo
+              <input ref="imageInput" type="file" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full rounded border border-[#dce2d6] px-3 py-2 text-sm font-normal file:mr-3 file:rounded file:border-0 file:bg-[#edf3e8] file:px-3 file:py-2 file:text-xs file:font-bold file:text-[#36543a]" @change="handleProductImage">
+            </label>
+            <p class="text-[11px] text-[#758071]">JPG, PNG, or WebP. The image is resized before saving.</p>
+            <img v-if="productForm.image" :src="productForm.image" alt="Product image preview" class="h-36 w-full rounded-lg border border-[#e3e9de] object-cover">
+          </div>
+          <label v-for="field in productFields" :key="field.key" class="block text-xs font-bold text-[#364538]">{{ field.label }}
+            <textarea v-if="field.type === 'textarea'" v-model.trim="productForm[field.key]" required maxlength="1500" :rows="field.key === 'description' ? 4 : 2" class="mt-1 w-full rounded border border-[#dce2d6] px-3 py-2 text-sm font-normal"></textarea>
+            <input v-else v-model.trim="productForm[field.key]" :type="field.type" required maxlength="500" class="mt-1 w-full rounded border border-[#dce2d6] px-3 py-2 text-sm font-normal">
+          </label>
+          <label class="block text-xs font-bold text-[#364538]">Price (ZMW)
+            <input v-model.number="productForm.price" type="number" min="0" step="0.01" required class="mt-1 w-full rounded border border-[#dce2d6] px-3 py-2 text-sm font-normal" placeholder="e.g. 250.00">
+          </label>
+          <label class="block text-xs font-bold text-[#364538]">Product highlights, one per line<textarea v-model="pointsText" required rows="3" class="mt-1 w-full rounded border border-[#dce2d6] px-3 py-2 text-sm font-normal"></textarea></label>
+          <label v-if="editingId" class="flex items-center gap-2 text-xs font-semibold text-[#526252]"><input v-model="productForm.isActive" type="checkbox">Visible in public catalogue</label>
+          <button type="submit" :disabled="imageBusy" class="w-full rounded-lg bg-[#47733b] px-4 py-3 text-sm font-bold text-white hover:bg-[#315e31] disabled:cursor-wait disabled:opacity-60">{{ imageBusy ? 'Preparing image…' : editingId ? 'Save product' : 'Add product' }}</button>
+        </form>
+
+        <div class="space-y-3">
+          <article v-for="product in products" :key="product.id" class="flex flex-col gap-4 rounded-xl border border-[#e3e9de] bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+            <img :src="product.image" :alt="product.imageAlt" class="h-20 w-full rounded-lg object-cover sm:w-28">
+            <div class="min-w-0 flex-1"><p class="text-[10px] font-bold uppercase tracking-wide text-[#779647]">{{ product.category }}</p><h3 class="mt-1 font-bold text-[#294432]">{{ product.name }}</h3><p v-if="product.price != null" class="mt-1 text-sm font-bold text-[#47733b]">{{ new Intl.NumberFormat('en-ZM', { style: 'currency', currency: 'ZMW' }).format(product.price) }}</p><p class="mt-1 text-xs text-[#879083]">/{{ product.id }} · {{ product.isActive === false ? 'Archived' : 'Published' }}</p></div>
+            <div class="flex gap-2"><button type="button" class="rounded border border-[#cfd9c6] px-3 py-2 text-xs font-bold text-[#36543a]" @click="editProduct(product)">Edit</button><button v-if="product.isActive !== false" type="button" class="rounded border border-red-200 px-3 py-2 text-xs font-bold text-red-700" @click="archiveProduct(product)">Archive</button></div>
+          </article>
+          <p v-if="!loading && !products.length" class="rounded-xl border border-dashed border-[#cfd9c6] bg-white p-6 text-sm text-[#758071]">No products found.</p>
+        </div>
+      </section>
+
+      <section v-else-if="activeTab === 'customers'" aria-labelledby="customers-title" class="overflow-hidden rounded-xl border border-[#e3e9de] bg-white shadow-sm">
+        <div class="border-b border-[#edf0e9] p-5"><h2 id="customers-title" class="font-serif text-2xl text-[#173d2c]">Customer accounts</h2><p class="mt-1 text-xs text-[#879083]">Showing the latest 500 customer accounts.</p></div>
+        <div class="overflow-x-auto"><table class="w-full min-w-[760px] text-left text-sm"><thead class="bg-[#f7f8f4] text-xs text-[#758071]"><tr><th class="px-5 py-3">Name</th><th class="px-5 py-3">Email</th><th class="px-5 py-3">Phone</th><th class="px-5 py-3">Joined</th><th class="px-5 py-3">Account</th><th class="px-5 py-3"></th></tr></thead><tbody><tr v-for="customer in customers" :key="customer.id" class="border-t border-[#edf0e9]"><td class="px-5 py-3 font-semibold text-[#294432]">{{ customer.name }}</td><td class="px-5 py-3">{{ customer.email }}</td><td class="px-5 py-3">{{ customer.phone || '—' }}</td><td class="px-5 py-3 text-xs text-[#758071]">{{ customer.createdAt ? new Date(customer.createdAt).toLocaleDateString() : '—' }}</td><td class="px-5 py-3">{{ customer.isActive ? 'Active' : 'Disabled' }}</td><td class="px-5 py-3"><button type="button" class="rounded border border-[#cfd9c6] px-3 py-2 text-xs font-bold text-[#36543a]" @click="toggleCustomer(customer)">{{ customer.isActive ? 'Disable' : 'Enable' }}</button></td></tr></tbody></table></div>
+        <p v-if="!loading && !customers.length" class="p-5 text-sm text-[#758071]">No customer accounts yet.</p>
+      </section>
+
+      <section v-else-if="activeTab === 'enquiries'" class="space-y-4" aria-labelledby="enquiries-title">
+        <h2 id="enquiries-title" class="font-serif text-2xl text-[#173d2c]">Product enquiries</h2>
+        <article v-for="enquiry in enquiries" :key="enquiry.id" class="rounded-xl border border-[#e3e9de] bg-white p-5 shadow-sm">
+          <div class="flex flex-col justify-between gap-3 sm:flex-row"><div><h3 class="font-bold text-[#294432]">{{ enquiry.productName }}</h3><p class="mt-1 text-xs text-[#758071]">{{ enquiry.name }} · <a class="underline" :href="`mailto:${enquiry.email}`">{{ enquiry.email }}</a> · {{ enquiry.phone || 'No phone' }}</p><p class="mt-3 whitespace-pre-wrap text-sm text-[#526252]">{{ enquiry.message }}</p></div><time class="text-xs text-[#879083]">{{ new Date(enquiry.createdAt).toLocaleString() }}</time></div>
+          <div class="mt-4 grid gap-3 sm:grid-cols-[180px_1fr_auto]"><label class="text-xs font-bold text-[#526252]">Status<select v-model="enquiry.status" class="mt-1 w-full rounded border border-[#dce2d6] p-2"><option value="new">New</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></label><label class="text-xs font-bold text-[#526252]">Internal note<textarea v-model="enquiry.adminNote" rows="2" maxlength="1000" class="mt-1 w-full rounded border border-[#dce2d6] p-2 font-normal"></textarea></label><button type="button" :disabled="savingEnquiryId === enquiry.id" class="self-end rounded bg-[#47733b] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60" @click="updateEnquiry(enquiry)">{{ savingEnquiryId === enquiry.id ? 'Saving…' : 'Save' }}</button></div>
+        </article>
+        <p v-if="!loading && !enquiries.length" class="rounded-xl border border-dashed border-[#cfd9c6] bg-white p-6 text-sm text-[#758071]">No enquiries yet.</p>
+      </section>
+
+      <section v-else-if="activeTab === 'orders'" class="space-y-4" aria-labelledby="orders-title">
+        <h2 id="orders-title" class="font-serif text-2xl text-[#173d2c]">Order quote requests</h2>
+        <article v-for="order in orders" :key="order.id" class="rounded-xl border border-[#e3e9de] bg-white p-5 shadow-sm">
+          <div class="flex flex-col justify-between gap-3 sm:flex-row"><div><h3 class="font-bold text-[#294432]">{{ order.quantity }} × {{ order.productName }}</h3><p class="mt-1 text-xs text-[#758071]">{{ order.name }} · <a class="underline" :href="`mailto:${order.email}`">{{ order.email }}</a> · {{ order.phone }}</p><p v-if="order.confirmationEmailStatus" class="mt-2 text-xs" :class="order.confirmationEmailStatus === 'sent' ? 'text-[#47733b]' : 'text-amber-700'">Confirmation email: {{ order.confirmationEmailStatus }}</p><p v-if="order.message" class="mt-3 whitespace-pre-wrap text-sm text-[#526252]">{{ order.message }}</p></div><time class="text-xs text-[#879083]">{{ new Date(order.createdAt).toLocaleString() }}</time></div>
+          <div class="mt-4 grid gap-3 sm:grid-cols-[180px_200px_1fr_auto]"><label class="text-xs font-bold text-[#526252]">Status<select v-model="order.status" class="mt-1 w-full rounded border border-[#dce2d6] p-2"><option value="pending">Pending</option><option value="in_review">In review</option><option value="quoted">Quoted</option><option value="confirmed">Confirmed</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label><label class="text-xs font-bold text-[#526252]">Quote (ZMW)<input v-model.number="order.quoteAmount" type="number" min="0" step="0.01" :required="['quoted', 'completed'].includes(order.status)" class="mt-1 w-full rounded border border-[#dce2d6] p-2 font-normal"></label><label class="text-xs font-bold text-[#526252]">Internal note<textarea v-model="order.adminNote" rows="2" maxlength="1000" class="mt-1 w-full rounded border border-[#dce2d6] p-2 font-normal"></textarea></label><button type="button" :disabled="savingOrderId === order.id" class="self-end rounded bg-[#47733b] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60" @click="updateOrder(order)">{{ savingOrderId === order.id ? 'Saving…' : 'Save' }}</button></div>
+        </article>
+        <p v-if="!loading && !orders.length" class="rounded-xl border border-dashed border-[#cfd9c6] bg-white p-6 text-sm text-[#758071]">No order requests yet.</p>
+      </section>
+    </div>
+  </main>
+</template>

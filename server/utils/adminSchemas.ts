@@ -1,0 +1,38 @@
+import { z } from 'zod'
+
+export const productSchema = z.object({
+  id: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80),
+  name: z.string().trim().min(2).max(80),
+  category: z.string().trim().min(2).max(80),
+  summary: z.string().trim().min(8).max(240),
+  description: z.string().trim().min(8).max(1500),
+  image: z.string().trim().max(900_000).refine((value) => {
+    if (/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) return true
+    try {
+      return ['http:', 'https:'].includes(new URL(value).protocol)
+    } catch {
+      return false
+    }
+  }),
+  imageAlt: z.string().trim().min(2).max(160),
+  price: z.number().nonnegative().max(1_000_000_000),
+  icon: z.string().trim().min(1).max(12),
+  points: z.array(z.string().trim().min(2).max(180)).min(1).max(6),
+  isActive: z.boolean().default(true)
+})
+
+export const enquiryStatusSchema = z.object({
+  status: z.enum(['new', 'in_progress', 'resolved']),
+  adminNote: z.string().trim().max(1000).optional().default('')
+})
+
+export const orderStatusSchema = z.object({
+  status: z.enum(['pending', 'in_review', 'quoted', 'confirmed', 'completed', 'cancelled']),
+  adminNote: z.string().trim().max(1000).optional().default(''),
+  quoteAmount: z.number().nonnegative().max(1_000_000_000).nullable().optional()
+}).refine((order) => !['quoted', 'completed'].includes(order.status) || order.quoteAmount != null, {
+  message: 'Enter a quote amount before marking this request quoted or completed.',
+  path: ['quoteAmount']
+})
+
+export const customerStatusSchema = z.object({ isActive: z.boolean() })
