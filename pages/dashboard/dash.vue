@@ -1,5 +1,6 @@
 <script setup>
 definePageMeta({ middleware: 'auth' })
+import { defaultProducts } from '../../utils/catalog'
 
 useHead({
   title: 'Dashboard | SURHUM AGRO',
@@ -8,6 +9,28 @@ useHead({
 
 const { data: session } = await useFetch('/api/auth/me')
 const userInitial = computed(() => session.value?.user?.name?.trim()?.charAt(0)?.toUpperCase() || 'U')
+const { data: availableProducts } = await useFetch('/api/products', {
+  default: () => defaultProducts
+})
+const productList = computed(() => availableProducts.value?.length ? availableProducts.value : defaultProducts)
+const activeProductIndex = ref(0)
+const activeProduct = computed(() => productList.value[activeProductIndex.value] || defaultProducts[0])
+const carouselPaused = ref(false)
+let carouselTimer
+
+function moveProductSlide(step) {
+  const count = productList.value.length
+  if (count < 2) return
+  activeProductIndex.value = (activeProductIndex.value + step + count) % count
+}
+
+onMounted(() => {
+  carouselTimer = window.setInterval(() => {
+    if (!carouselPaused.value) moveProductSlide(1)
+  }, 5500)
+})
+
+onBeforeUnmount(() => window.clearInterval(carouselTimer))
 
 const shortcuts = [
   { title: 'Fertiliser', description: 'Explore crop nutrition options', icon: '🌱', to: '/products/fertiliser', tone: 'bg-[#edf3e5]' },
@@ -38,6 +61,9 @@ async function handleLogout() {
         <NuxtLink to="/products" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-white/70 transition hover:bg-white/10 hover:text-white">
           <span class="text-base" aria-hidden="true">▦</span> Browse products
         </NuxtLink>
+        <NuxtLink to="/dashboard/orders" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-white/70 transition hover:bg-white/10 hover:text-white">
+          <span class="text-base" aria-hidden="true">▤</span> Order history
+        </NuxtLink>
         <NuxtLink to="/dashboard/profile" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-white/70 transition hover:bg-white/10 hover:text-white">
           <span class="text-base" aria-hidden="true">♙</span> My profile
         </NuxtLink>
@@ -67,9 +93,16 @@ async function handleLogout() {
         <span class="hidden text-xs font-medium text-[#838c7e] lg:block">CUSTOMER DASHBOARD <span class="mx-2 text-[#bdc5b7]">/</span> OVERVIEW</span>
         <div class="ml-auto flex items-center gap-4">
           <a href="mailto:humblemk40@gmail.com" class="hidden text-xs font-semibold text-[#5c6e5b] transition hover:text-[#173d2c] sm:block">Help &amp; support</a>
-          <NuxtLink to="/dashboard/profile" aria-label="Open profile" class="grid size-9 place-items-center rounded-full bg-[#edf3e5] text-sm font-bold text-[#47733b]">{{ userInitial }}</NuxtLink>
+          <NuxtLink to="/dashboard/profile" aria-label="Open profile" class="grid size-9 place-items-center overflow-hidden rounded-full bg-[#edf3e5] text-sm font-bold text-[#47733b]">
+            <img v-if="session?.user?.profileImage" :src="session.user.profileImage" alt="" class="size-full object-cover">
+            <span v-else>{{ userInitial }}</span>
+          </NuxtLink>
         </div>
       </header>
+
+      <nav class="flex gap-4 overflow-x-auto border-b border-[#e7eae2] bg-white px-5 py-3 text-xs font-semibold text-[#5c6e5b] lg:hidden" aria-label="Dashboard navigation">
+        <NuxtLink to="/dashboard/dash" aria-current="page" class="text-[#47733b]">Overview</NuxtLink><NuxtLink to="/dashboard/orders">Order history</NuxtLink><NuxtLink to="/products">Products</NuxtLink><NuxtLink to="/dashboard/profile">My profile</NuxtLink>
+      </nav>
 
       <div class="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-12">
         <div class="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
@@ -78,8 +111,42 @@ async function handleLogout() {
             <h1 class="font-serif text-4xl tracking-tight text-[#173d2c] sm:text-5xl">Welcome to your<br class="sm:hidden"> dashboard.</h1>
             <p class="mt-3 max-w-xl text-sm leading-6 text-[#7b8478]">Explore agricultural products, contact our team, and find support for your farm.</p>
           </div>
-          <NuxtLink to="/products" class="inline-flex w-fit items-center justify-center gap-3 rounded-lg bg-[#47733b] px-5 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#315e31]">Browse products <span aria-hidden="true">↗</span></NuxtLink>
+          <div class="flex flex-wrap gap-3">
+            <NuxtLink to="/products" class="inline-flex w-fit items-center justify-center gap-3 rounded-lg bg-[#47733b] px-5 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#315e31]">Browse products <span aria-hidden="true">↗</span></NuxtLink>
+            <NuxtLink to="/products#product-contact" class="inline-flex w-fit items-center justify-center gap-3 rounded-lg border border-[#cfd9c6] bg-white px-5 py-3 text-xs font-bold text-[#36543a] shadow-sm transition hover:border-[#83a94b]">Contact our team <span aria-hidden="true">↗</span></NuxtLink>
+          </div>
         </div>
+
+        <section
+          class="mb-8 overflow-hidden rounded-2xl border border-[#e5e9e0] bg-white shadow-sm"
+          aria-label="Available products slideshow"
+          @mouseenter="carouselPaused = true"
+          @mouseleave="carouselPaused = false"
+          @focusin="carouselPaused = true"
+          @focusout="carouselPaused = false"
+        >
+          <div class="grid md:grid-cols-[1fr_1.1fr]">
+            <div class="relative min-h-56 bg-[#e8ecdf] md:min-h-80">
+              <img :src="activeProduct?.images?.[0] || activeProduct?.image" :alt="activeProduct?.imageAlt || activeProduct?.name" class="absolute inset-0 size-full object-cover">
+              <span class="absolute left-4 top-4 rounded bg-[#173d2c]/90 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.15em] text-white">{{ activeProduct?.category }}</span>
+            </div>
+            <div class="flex min-w-0 flex-col justify-center p-5 sm:p-8 lg:p-10">
+              <p class="mb-2 text-[9px] font-bold uppercase tracking-[0.18em] text-[#829075]">Explore the product range</p>
+              <h2 class="font-serif text-3xl text-[#173d2c] sm:text-4xl">{{ activeProduct?.name }}</h2>
+              <p class="mt-3 line-clamp-3 text-sm leading-6 text-[#7b8478]">{{ activeProduct?.summary || activeProduct?.description }}</p>
+              <div class="mt-6 flex flex-wrap items-center justify-between gap-4">
+                <NuxtLink v-if="activeProduct" :to="`/products/${activeProduct.id}`" class="inline-flex items-center gap-2 rounded-lg bg-[#47733b] px-4 py-3 text-xs font-bold text-white hover:bg-[#315e31]">View product <span aria-hidden="true">→</span></NuxtLink>
+                <div class="flex items-center gap-2" aria-label="Product slide controls">
+                  <button type="button" aria-label="Previous product" class="grid size-9 place-items-center rounded-full border border-[#dce3d5] text-[#36543a] hover:bg-[#f1f4ec]" @click="moveProductSlide(-1)">←</button>
+                  <button type="button" aria-label="Next product" class="grid size-9 place-items-center rounded-full border border-[#dce3d5] text-[#36543a] hover:bg-[#f1f4ec]" @click="moveProductSlide(1)">→</button>
+                </div>
+              </div>
+              <div class="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Choose a product slide">
+                <button v-for="(product, index) in productList" :key="product.id" type="button" :aria-label="`Show ${product.name}`" :aria-pressed="activeProductIndex === index" :class="['h-1.5 rounded-full transition-all', activeProductIndex === index ? 'w-7 bg-[#47733b]' : 'w-2 bg-[#d7dfcf] hover:bg-[#9caf83]']" @click="activeProductIndex = index"></button>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <section class="relative mb-8 overflow-hidden rounded-2xl bg-[#1c4931] p-6 text-white sm:p-8 lg:p-10">
           <div aria-hidden="true" class="absolute -right-10 -top-20 size-64 rounded-full border border-white/10 sm:size-80"></div>

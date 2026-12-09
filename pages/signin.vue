@@ -1,4 +1,6 @@
 <script setup>
+definePageMeta({ middleware: 'guest' })
+
 useHead({
   title: 'Create account | SURHUM AGRO',
   meta: [
@@ -13,7 +15,6 @@ const notice = ref('')
 const isSubmitting = ref(false)
 const showPassword = ref(false)
 const showConfirmPassword = ref(false)
-const route = useRoute()
 const form = reactive({
   firstName: '',
   lastName: '',
@@ -42,10 +43,7 @@ async function handleSignIn() {
         remember: form.remember
       }
     })
-    const destination = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') && !route.query.redirect.startsWith('//')
-      ? route.query.redirect
-      : '/dashboard/dash'
-    await navigateTo(destination)
+    await navigateTo('/dashboard/dash')
   } catch (error) {
     notice.value = error?.data?.statusMessage || 'Unable to create your account. Please try again.'
   } finally {

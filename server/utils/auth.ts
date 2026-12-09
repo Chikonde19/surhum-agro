@@ -25,6 +25,7 @@ export interface User {
   farmName?: string
   location?: string
   farmType?: string
+  profileImage?: string
   isActive?: boolean
 }
 

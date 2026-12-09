@@ -14,7 +14,6 @@ useHead({
 const { data: products } = await useFetch('/api/products', {
   default: () => defaultProducts
 })
-
 const enquiryLink = (name) => `mailto:humblemk40@gmail.com?subject=${encodeURIComponent(`Product enquiry: ${name}`)}`
 </script>
 

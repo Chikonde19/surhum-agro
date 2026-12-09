@@ -1,4 +1,6 @@
 <script setup>
+definePageMeta({ middleware: 'guest' })
+
 useHead({
   title: 'Login | SURHUM AGRO',
   meta: [
@@ -13,7 +15,6 @@ const email = ref('')
 const password = ref('')
 const showPassword = ref(false)
 const remember = ref(false)
-const route = useRoute()
 const notice = ref('')
 const isSubmitting = ref(false)
 
@@ -26,11 +27,7 @@ async function handleLogin() {
       method: 'POST',
       body: { email: email.value, password: password.value, remember: remember.value }
     });
-    const destination = result.user.role === 'admin'
-      ? '/admin'
-      : typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') && !route.query.redirect.startsWith('//')
-        ? route.query.redirect
-        : '/dashboard/dash'
+    const destination = result.user.role === 'admin' ? '/admin' : '/dashboard/dash'
     await navigateTo(destination)
   } catch (error) {
     notice.value = error?.data?.statusMessage || 'Unable to log in. Please try again.'

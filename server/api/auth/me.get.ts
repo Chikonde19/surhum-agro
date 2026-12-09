@@ -22,7 +22,8 @@ export default defineEventHandler(async (event) => {
       phone: user.phone ?? '',
       farmName: user.farmName ?? '',
       location: user.location ?? '',
-      farmType: user.farmType ?? ''
+      farmType: user.farmType ?? '',
+      profileImage: user.profileImage ?? ''
     }
   }
 })

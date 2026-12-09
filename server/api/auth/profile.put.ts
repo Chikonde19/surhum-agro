@@ -9,7 +9,8 @@ const profileSchema = z.object({
   phone: z.string().trim().max(30).optional().default(''),
   farmName: z.string().trim().max(100).optional().default(''),
   location: z.string().trim().max(100).optional().default(''),
-  farmType: z.enum(['', 'Crop farming', 'Livestock', 'Mixed farming', 'Horticulture', 'Other']).optional().default('')
+  farmType: z.enum(['', 'Crop farming', 'Livestock', 'Mixed farming', 'Horticulture', 'Other']).optional().default(''),
+  profileImage: z.string().max(300_000).refine((value) => value === '' || /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(value), 'Please upload a valid profile photo.').optional().default('')
 })
 
 export default defineEventHandler(async (event) => {
@@ -23,7 +24,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const { firstName, lastName, email, phone, farmName, location, farmType } = result.data
+  const { firstName, lastName, email, phone, farmName, location, farmType, profileImage } = result.data
   const { db } = await connectToDatabase()
   const users = db.collection('users')
 
@@ -41,7 +42,8 @@ export default defineEventHandler(async (event) => {
           phone,
           farmName,
           location,
-          farmType
+          farmType,
+          profileImage
         }
       }
     )
@@ -67,7 +69,8 @@ export default defineEventHandler(async (event) => {
       phone,
       farmName,
       location,
-      farmType
+      farmType,
+      profileImage
     }
   }
 })

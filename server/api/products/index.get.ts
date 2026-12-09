@@ -15,7 +15,7 @@ export default defineEventHandler(async () => {
       }
     })))
 
-    return await products.find({ isActive: { $ne: false } }, { projection: { _id: 0 } })
+    return await products.find({ isActive: { $ne: false } }, { projection: { _id: 0, images: 0 } })
       .sort({ number: 1, name: 1 })
       .toArray()
   } catch {
