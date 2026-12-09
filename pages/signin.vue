@@ -1,6 +1,4 @@
 <script setup>
-definePageMeta({ middleware: 'guest' })
-
 useHead({
   title: 'Create account | SURHUM AGRO',
   meta: [
