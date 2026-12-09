@@ -14,7 +14,14 @@ export default defineEventHandler(async (event) => {
   const { db } = await connectToDatabase()
   const update = await db.collection('products').updateOne(
     { id },
-    { $set: { ...result.data, updatedAt: new Date() } }
+    {
+      $set: {
+        ...result.data,
+        images: result.data.images?.length ? result.data.images : [result.data.image],
+        image: result.data.images?.[0] || result.data.image,
+        updatedAt: new Date()
+      }
+    }
   )
 
   if (!update.matchedCount) {

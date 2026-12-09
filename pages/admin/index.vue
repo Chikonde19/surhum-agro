@@ -29,8 +29,9 @@ const savingEnquiryId = ref('')
 const savingOrderId = ref('')
 const imageInput = ref(null)
 const imageBusy = ref(false)
+const MAX_PRODUCT_IMAGES = 5
 const productForm = reactive({
-  id: '', name: '', category: '', summary: '', description: '', image: '', imageAlt: '', price: '', icon: '🌱', isActive: true
+  id: '', name: '', category: '', summary: '', description: '', image: '', images: [], imageAlt: '', price: '', icon: '🌱', isActive: true
 })
 
 const productFields = [
@@ -70,34 +71,17 @@ function resetProductForm() {
   editingId.value = ''
   pointsText.value = ''
   Object.assign(productForm, {
-    id: '', name: '', category: '', summary: '', description: '', image: '', imageAlt: '', price: '', icon: '🌱', isActive: true
+    id: '', name: '', category: '', summary: '', description: '', image: '', images: [], imageAlt: '', price: '', icon: '🌱', isActive: true
   })
   if (imageInput.value) imageInput.value.value = ''
 }
 
-async function handleProductImage(event) {
-  const file = event.target.files?.[0]
-  if (!file) return
-  error.value = ''
-
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    error.value = 'Choose a JPG, PNG, or WebP image.'
-    event.target.value = ''
-    return
-  }
-  if (file.size > 12 * 1024 * 1024) {
-    error.value = 'Choose an image smaller than 12 MB.'
-    event.target.value = ''
-    return
-  }
-
-  imageBusy.value = true
+async function prepareProductImage(file) {
+  const objectUrl = URL.createObjectURL(file)
   try {
-    const objectUrl = URL.createObjectURL(file)
     const image = new Image()
     image.src = objectUrl
     await image.decode()
-    URL.revokeObjectURL(objectUrl)
 
     const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight))
     const canvas = document.createElement('canvas')
@@ -109,21 +93,57 @@ async function handleProductImage(event) {
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.78))
 
     if (!blob || blob.size > 650 * 1024) {
-      throw new Error('This image is too large after compression. Choose a smaller image.')
+      throw new Error('An image is too large after compression. Choose smaller images.')
     }
 
-    productForm.image = await new Promise((resolve, reject) => {
+    return await new Promise((resolve, reject) => {
       const reader = new FileReader()
       reader.onload = () => resolve(reader.result)
-      reader.onerror = () => reject(new Error('Could not read this image.'))
+      reader.onerror = () => reject(new Error('Could not read an image.'))
       reader.readAsDataURL(blob)
     })
+  } finally {
+    URL.revokeObjectURL(objectUrl)
+  }
+}
+
+async function handleProductImages(event) {
+  const files = Array.from(event.target.files || [])
+  if (!files.length) return
+  error.value = ''
+
+  if (productForm.images.length + files.length > MAX_PRODUCT_IMAGES) {
+    error.value = `Add up to ${MAX_PRODUCT_IMAGES} photos. Remove a photo before adding more.`
+    event.target.value = ''
+    return
+  }
+  if (files.some((file) => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
+    error.value = 'Choose JPG, PNG, or WebP images.'
+    event.target.value = ''
+    return
+  }
+  if (files.some((file) => file.size > 12 * 1024 * 1024)) {
+    error.value = 'Each image must be smaller than 12 MB.'
+    event.target.value = ''
+    return
+  }
+
+  imageBusy.value = true
+  try {
+    const preparedImages = await Promise.all(files.map(prepareProductImage))
+    productForm.images.push(...preparedImages)
+    productForm.image = productForm.images[0] || ''
   } catch (uploadError) {
     error.value = uploadError.message || 'Could not process this image.'
-    event.target.value = ''
   } finally {
     imageBusy.value = false
+    event.target.value = ''
   }
+}
+
+function removeProductImage(index) {
+  productForm.images.splice(index, 1)
+  productForm.image = productForm.images[0] || ''
 }
 
 function editProduct(product) {
@@ -136,6 +156,7 @@ function editProduct(product) {
     summary: product.summary,
     description: product.description,
     image: product.image,
+    images: product.images?.length ? [...product.images].slice(0, MAX_PRODUCT_IMAGES) : product.image ? [product.image] : [],
     imageAlt: product.imageAlt,
     price: product.price ?? '',
     icon: product.icon,
@@ -149,11 +170,11 @@ async function saveProduct() {
   notice.value = ''
   error.value = ''
   if (imageBusy.value) return
-  if (!productForm.image) {
-    error.value = 'Add a product image before saving.'
+  if (!productForm.images.length) {
+    error.value = 'Add at least one product photo before saving.'
     return
   }
-  const body = { ...productForm, price: Number(productForm.price), points: pointsText.value.split('\n').map((point) => point.trim()).filter(Boolean) }
+  const body = { ...productForm, image: productForm.images[0], images: [...productForm.images], price: Number(productForm.price), points: pointsText.value.split('\n').map((point) => point.trim()).filter(Boolean) }
   try {
     await $fetch(editingId.value ? `/api/admin/products/${editingId.value}` : '/api/admin/products', {
       method: editingId.value ? 'PUT' : 'POST',
@@ -287,11 +308,18 @@ onMounted(loadAdminData)
         <form class="h-fit space-y-4 rounded-xl border border-[#e3e9de] bg-white p-5 shadow-sm" @submit.prevent="saveProduct">
           <div class="flex items-center justify-between gap-3"><h2 id="products-title" class="font-serif text-2xl text-[#173d2c]">{{ editingId ? 'Edit product' : 'Add a product' }}</h2><button v-if="editingId" type="button" class="text-xs font-semibold text-[#66843c] hover:underline" @click="resetProductForm">Cancel</button></div>
           <div class="space-y-2">
-            <label class="block text-xs font-bold text-[#364538]">Product photo
-              <input ref="imageInput" type="file" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full rounded border border-[#dce2d6] px-3 py-2 text-sm font-normal file:mr-3 file:rounded file:border-0 file:bg-[#edf3e8] file:px-3 file:py-2 file:text-xs file:font-bold file:text-[#36543a]" @change="handleProductImage">
+            <label class="block text-xs font-bold text-[#364538]">Product photos (up to {{ MAX_PRODUCT_IMAGES }})
+              <input ref="imageInput" type="file" accept="image/jpeg,image/png,image/webp" multiple :disabled="productForm.images.length >= MAX_PRODUCT_IMAGES || imageBusy" class="mt-1 block w-full rounded border border-[#dce2d6] px-3 py-2 text-sm font-normal file:mr-3 file:rounded file:border-0 file:bg-[#edf3e8] file:px-3 file:py-2 file:text-xs file:font-bold file:text-[#36543a] disabled:opacity-60" @change="handleProductImages">
             </label>
-            <p class="text-[11px] text-[#758071]">JPG, PNG, or WebP. The image is resized before saving.</p>
-            <img v-if="productForm.image" :src="productForm.image" alt="Product image preview" class="h-36 w-full rounded-lg border border-[#e3e9de] object-cover">
+            <p class="text-[11px] text-[#758071]">Choose several JPG, PNG, or WebP photos at once. The first photo is the main image; you can remove photos before saving. {{ productForm.images.length }}/{{ MAX_PRODUCT_IMAGES }} added.</p>
+            <div v-if="imageBusy" class="text-xs text-[#758071]" role="status">Preparing photos…</div>
+            <div v-if="productForm.images.length" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div v-for="(image, index) in productForm.images" :key="`${index}-${image.slice(0, 40)}`" class="relative">
+                <img :src="image" :alt="`Product photo ${index + 1} preview`" class="h-28 w-full rounded-lg border border-[#e3e9de] object-cover">
+                <span v-if="index === 0" class="absolute left-1 top-1 rounded bg-[#173d2c] px-2 py-1 text-[10px] font-bold text-white">Main</span>
+                <button type="button" class="absolute right-1 top-1 rounded bg-white/95 px-2 py-1 text-[10px] font-bold text-red-700 shadow" :aria-label="`Remove photo ${index + 1}`" @click="removeProductImage(index)">Remove</button>
+              </div>
+            </div>
           </div>
           <label v-for="field in productFields" :key="field.key" class="block text-xs font-bold text-[#364538]">{{ field.label }}
             <textarea v-if="field.type === 'textarea'" v-model.trim="productForm[field.key]" required maxlength="1500" :rows="field.key === 'description' ? 4 : 2" class="mt-1 w-full rounded border border-[#dce2d6] px-3 py-2 text-sm font-normal"></textarea>
@@ -302,7 +330,7 @@ onMounted(loadAdminData)
           </label>
           <label class="block text-xs font-bold text-[#364538]">Product highlights, one per line<textarea v-model="pointsText" required rows="3" class="mt-1 w-full rounded border border-[#dce2d6] px-3 py-2 text-sm font-normal"></textarea></label>
           <label v-if="editingId" class="flex items-center gap-2 text-xs font-semibold text-[#526252]"><input v-model="productForm.isActive" type="checkbox">Visible in public catalogue</label>
-          <button type="submit" :disabled="imageBusy" class="w-full rounded-lg bg-[#47733b] px-4 py-3 text-sm font-bold text-white hover:bg-[#315e31] disabled:cursor-wait disabled:opacity-60">{{ imageBusy ? 'Preparing image…' : editingId ? 'Save product' : 'Add product' }}</button>
+          <button type="submit" :disabled="imageBusy" class="w-full rounded-lg bg-[#47733b] px-4 py-3 text-sm font-bold text-white hover:bg-[#315e31] disabled:cursor-wait disabled:opacity-60">{{ imageBusy ? 'Preparing photos…' : editingId ? 'Save product' : 'Add product' }}</button>
         </form>
 
         <div class="space-y-3">

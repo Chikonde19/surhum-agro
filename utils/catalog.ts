@@ -6,6 +6,7 @@ export interface CatalogProduct {
   summary: string
   description: string
   image: string
+  images?: string[]
   imageAlt: string
   price?: number
   icon: string

@@ -3,12 +3,23 @@ import { defaultProducts } from '../../utils/catalog'
 
 const route = useRoute()
 const productId = computed(() => String(route.params.id || ''))
+const selectedImageIndex = ref(0)
 const { data: storedProduct, error: productError } = await useFetch(() => `/api/products/${encodeURIComponent(productId.value)}`)
 const product = computed(() => {
   if (storedProduct.value) return storedProduct.value
   if (productError.value?.statusCode === 404) return null
   return defaultProducts.find((item) => item.id === productId.value)
 })
+const productImages = computed(() => product.value?.images?.length
+  ? product.value.images
+  : product.value?.image
+    ? [product.value.image]
+    : [])
+
+watch(productId, () => {
+  selectedImageIndex.value = 0
+})
+
 const { data: authSession } = await useFetch('/api/auth/me')
 
 const enquiry = reactive({ name: '', email: '', phone: '', message: '' })
@@ -87,9 +98,24 @@ useHead(() => ({
             <NuxtLink to="/">Home</NuxtLink><span>/</span><NuxtLink to="/products">Products</NuxtLink><span>/</span><span>{{ product.name }}</span>
           </nav>
           <div class="detail-grid">
-            <div class="detail-image-wrap">
-              <img :src="product.image" :alt="product.imageAlt">
-              <span class="detail-product-icon" aria-hidden="true">{{ product.icon }}</span>
+            <div class="detail-image-gallery">
+              <div class="detail-image-wrap">
+                <img :src="productImages[selectedImageIndex] || product.image" :alt="product.imageAlt">
+                <span class="detail-product-icon" aria-hidden="true">{{ product.icon }}</span>
+              </div>
+              <div v-if="productImages.length > 1" class="detail-image-thumbnails" aria-label="Product photos">
+                <button
+                  v-for="(image, index) in productImages"
+                  :key="`${index}-${image.slice(0, 40)}`"
+                  type="button"
+                  :aria-label="`Show product photo ${index + 1}`"
+                  :aria-pressed="selectedImageIndex === index"
+                  :class="['detail-image-thumbnail', selectedImageIndex === index ? 'is-selected' : '']"
+                  @click="selectedImageIndex = index"
+                >
+                  <img :src="image" :alt="''">
+                </button>
+              </div>
             </div>
             <div class="detail-copy">
               <p class="detail-eyebrow">{{ product.category }}</p>
@@ -193,8 +219,13 @@ useHead(() => ({
 .detail-breadcrumb a:hover { color: var(--detail-leaf); }
 .detail-breadcrumb span:last-child { color: var(--detail-forest); }
 .detail-grid { display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; gap: 75px; }
+.detail-image-gallery { min-width: 0; }
 .detail-image-wrap { position: relative; min-height: 440px; overflow: hidden; background: #e8ecdf; }
 .detail-image-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.detail-image-thumbnails { display: flex; gap: 10px; margin-top: 12px; overflow-x: auto; }
+.detail-image-thumbnail { position: relative; width: 76px; height: 62px; flex: 0 0 auto; overflow: hidden; border: 2px solid transparent; background: #e8ecdf; cursor: pointer; }
+.detail-image-thumbnail.is-selected { border-color: var(--detail-leaf); }
+.detail-image-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
 .detail-product-icon { position: absolute; right: 20px; bottom: 20px; display: grid; width: 52px; height: 52px; place-items: center; border-radius: 50%; background: white; font-size: 23px; }
 .detail-eyebrow { margin: 0 0 17px; color: #789648; font-size: 9px; font-weight: 750; letter-spacing: .18em; }
 .detail-copy h1, .detail-not-found h1 { margin: 0 0 14px; color: var(--detail-forest); font-family: Georgia, "Times New Roman", serif; font-size: clamp(44px, 5vw, 64px); font-weight: 500; letter-spacing: -.045em; line-height: 1; }

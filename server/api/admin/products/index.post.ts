@@ -16,6 +16,8 @@ export default defineEventHandler(async (event) => {
 
   const product = {
     ...result.data,
+    images: result.data.images?.length ? result.data.images : [result.data.image],
+    image: result.data.images?.[0] || result.data.image,
     number: String(await products.countDocuments({ isActive: { $ne: false } }) + 1).padStart(2, '0'),
     createdAt: new Date(),
     updatedAt: new Date()
