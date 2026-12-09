@@ -1,75 +1,34 @@
-# Nuxt Minimal Starter
+# SURHUM AGRO
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+Nuxt application for the SURHUM AGRO public catalogue, customer accounts, and admin workspace.
 
-## Setup
+## Run locally
 
-Make sure to install dependencies:
+1. Copy `.env.example` to `.env`.
+2. Set `NUXT_MONGODB_URI` to the complete MongoDB Atlas connection URI, including the database user's username, password, and cluster host. URL encode special characters in the username or password.
+3. Set `NUXT_MONGODB_DB` to the database name, normally `SURHUM-AGRO`.
+4. Install dependencies and start Nuxt:
 
-```bash
-# npm
+```sh
 npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
-```
-
-## Development Server
-
-Start the development server on `http://localhost:3000`:
-
-```bash
-# npm
 npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
 ```
 
-## Production
+## Deploy on Vercel
 
-Build the application for production:
+The local `.env` file is intentionally ignored by Git. Vercel cannot read it from this repository, so add the server variables in **Vercel → Project → Settings → Environment Variables**:
 
-```bash
-# npm
-npm run build
+| Variable | Value |
+| --- | --- |
+| `NUXT_MONGODB_URI` | The full Atlas connection URI, with valid credentials and cluster hostname |
+| `NUXT_MONGODB_DB` | `SURHUM-AGRO` |
 
-# pnpm
-pnpm build
+Set them for **Production** and for **Preview** if preview deployments should use MongoDB. Do not wrap dashboard values in quotes. `NUXT_MONGODB_USERNAME` and `NUXT_MONGODB_PASSWORD` by themselves are not used by the app; the username and password must be part of `NUXT_MONGODB_URI`.
 
-# yarn
-yarn build
+After saving the variables, redeploy. Vercel applies environment variable changes to new deployments, not to deployments that are already live. Then open `/api/health`; a working database returns HTTP 200. If it reports a MongoDB network or authentication error, verify the Atlas database user credentials and Atlas Network Access for the Vercel deployment.
 
-# bun
-bun run build
-```
+The home page is prerendered as a static asset to avoid a serverless function cold start on the first visit. API routes such as login, registration, and the product catalogue still run as server functions.
 
-Locally preview production build:
+## Administrator account
 
-```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+Administrator creation and password reset are one-off local commands. Configure `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` locally, then run `npm run admin:create` or `npm run admin:reset-password`. These values are not needed by Vercel for normal admin sign-in; the admin role and password hash are stored in MongoDB.

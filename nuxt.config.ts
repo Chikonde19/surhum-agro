@@ -17,6 +17,11 @@ export default defineNuxtConfig({
     emailFrom: '',
     emailReplyTo: ''
   },
+  routeRules: {
+    // This page does not depend on a logged-in user or live database data.
+    // Serve it as a static Vercel asset instead of waking a server function.
+    '/': { prerender: true }
+  },
   app: {
     head: {
       title: 'SURHUM-AGRO',
