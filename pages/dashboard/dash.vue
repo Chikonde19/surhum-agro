@@ -16,6 +16,7 @@ const productList = computed(() => availableProducts.value?.length ? availablePr
 const activeProductIndex = ref(0)
 const activeProduct = computed(() => productList.value[activeProductIndex.value] || defaultProducts[0])
 const carouselPaused = ref(false)
+const showLogoutConfirmation = ref(false)
 let carouselTimer
 
 function moveProductSlide(step) {
@@ -39,7 +40,7 @@ const shortcuts = [
   { title: 'Crop protection', description: 'View insecticides and pesticides', icon: '🛡️', to: '/products/insecticides-pesticides', tone: 'bg-[#f0eee8]' }
 ]
 
-async function handleLogout() {
+async function confirmLogout() {
   await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined)
   await navigateTo('/login')
 }
@@ -67,7 +68,7 @@ async function handleLogout() {
         <NuxtLink to="/dashboard/profile" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-white/70 transition hover:bg-white/10 hover:text-white">
           <span class="text-base" aria-hidden="true">♙</span> My profile
         </NuxtLink>
-        <button type="button" @click="handleLogout" class="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-white/70 transition hover:bg-white/10 hover:text-white">
+        <button type="button" @click="showLogoutConfirmation = true" class="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-white/70 transition hover:bg-white/10 hover:text-white">
           <span class="text-base" aria-hidden="true">⎋</span> Log out
         </button>
         <a href="mailto:humblemk40@gmail.com" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-white/70 transition hover:bg-white/10 hover:text-white">
@@ -202,4 +203,16 @@ async function handleLogout() {
       </div>
     </div>
   </main>
+  <Teleport to="body">
+    <div v-if="showLogoutConfirmation" class="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" @click.self="showLogoutConfirmation = false">
+      <section role="dialog" aria-modal="true" aria-labelledby="customer-logout-title" class="w-full max-w-sm rounded-xl bg-white p-6 text-[#203126] shadow-2xl">
+        <h2 id="customer-logout-title" class="font-serif text-2xl text-[#173d2c]">Log out?</h2>
+        <p class="mt-3 text-sm leading-6 text-[#637064]">Are you sure you want to log out?</p>
+        <div class="mt-6 flex justify-end gap-3">
+          <button type="button" class="rounded-lg border border-[#cfd9c6] px-4 py-2.5 text-sm font-semibold text-[#36543a] hover:bg-[#f5f7f1]" @click="showLogoutConfirmation = false">No</button>
+          <button type="button" class="rounded-lg bg-[#47733b] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#315e31]" @click="confirmLogout">Yes, log out</button>
+        </div>
+      </section>
+    </div>
+  </Teleport>
 </template>

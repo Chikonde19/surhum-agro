@@ -1,4 +1,6 @@
 <script setup>
+definePageMeta({ middleware: 'auth' })
+
 import { defaultProducts } from '../../utils/catalog'
 
 const route = useRoute()

@@ -18,6 +18,7 @@ const activeTab = ref('overview')
 const loading = ref(false)
 const error = ref('')
 const notice = ref('')
+const showLogoutConfirmation = ref(false)
 const overview = ref({ customers: 0, disabledCustomers: 0, products: 0, openEnquiries: 0, openOrders: 0 })
 const products = ref([])
 const customers = ref([])
@@ -255,7 +256,7 @@ async function toggleCustomer(customer) {
   }
 }
 
-async function handleLogout() {
+async function confirmLogout() {
   await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined)
   await navigateTo('/login')
 }
@@ -273,7 +274,7 @@ onMounted(loadAdminData)
         </div>
         <div class="flex items-center gap-3">
           <NuxtLink to="/admin" class="text-xs font-semibold text-white/75 hover:text-white">Admin home</NuxtLink>
-          <button type="button" class="rounded border border-white/25 px-3 py-2 text-xs font-bold hover:bg-white/10" @click="handleLogout">Log out</button>
+          <button type="button" class="rounded border border-white/25 px-3 py-2 text-xs font-bold hover:bg-white/10" @click="showLogoutConfirmation = true">Log out</button>
         </div>
       </div>
     </header>
@@ -368,4 +369,16 @@ onMounted(loadAdminData)
       </section>
     </div>
   </main>
+  <Teleport to="body">
+    <div v-if="showLogoutConfirmation" class="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" @click.self="showLogoutConfirmation = false">
+      <section role="dialog" aria-modal="true" aria-labelledby="admin-logout-title" class="w-full max-w-sm rounded-xl bg-white p-6 text-[#203126] shadow-2xl">
+        <h2 id="admin-logout-title" class="font-serif text-2xl text-[#173d2c]">Log out?</h2>
+        <p class="mt-3 text-sm leading-6 text-[#637064]">Are you sure you want to log out?</p>
+        <div class="mt-6 flex justify-end gap-3">
+          <button type="button" class="rounded-lg border border-[#cfd9c6] px-4 py-2.5 text-sm font-semibold text-[#36543a] hover:bg-[#f5f7f1]" @click="showLogoutConfirmation = false">No</button>
+          <button type="button" class="rounded-lg bg-[#47733b] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#315e31]" @click="confirmLogout">Yes, log out</button>
+        </div>
+      </section>
+    </div>
+  </Teleport>
 </template>

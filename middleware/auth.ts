@@ -1,4 +1,4 @@
-export default defineNuxtRouteMiddleware(async () => {
+export default defineNuxtRouteMiddleware(async (to) => {
   try {
     const fetchWithRequestHeaders = useRequestFetch()
     const session = await fetchWithRequestHeaders<{
@@ -7,12 +7,12 @@ export default defineNuxtRouteMiddleware(async () => {
     }>('/api/auth/me')
 
     if (!session.authenticated) {
-      return navigateTo('/login')
+      return navigateTo({ path: '/login', query: { redirect: to.fullPath } })
     }
     if (session.user?.role === 'admin') {
       return navigateTo('/admin')
     }
   } catch {
-    return navigateTo('/login')
+    return navigateTo({ path: '/login', query: { redirect: to.fullPath } })
   }
 })

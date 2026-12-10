@@ -9,6 +9,7 @@ useHead({
 const notice = ref('')
 const isSaving = ref(false)
 const isPreparingPhoto = ref(false)
+const showLogoutConfirmation = ref(false)
 const photoInput = ref(null)
 const { data: session } = await useFetch('/api/auth/me')
 const currentUser = computed(() => session.value?.user ?? null)
@@ -78,6 +79,11 @@ function removeProfilePhoto() {
   notice.value = 'Photo removed. Save your profile to confirm.'
 }
 
+async function confirmLogout() {
+  await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined)
+  await navigateTo('/login')
+}
+
 async function saveProfile() {
   notice.value = ''
   isSaving.value = true
@@ -130,6 +136,7 @@ async function saveProfile() {
         <a href="mailto:humblemk40@gmail.com" class="text-[10px] font-bold text-lime-200 hover:text-white">Contact our team ↗</a>
       </div>
       <NuxtLink to="/dashboard/dash" class="mt-5 px-3 py-2 text-xs text-white/60 transition hover:text-white">← Dashboard home</NuxtLink>
+      <button type="button" class="mt-1 px-3 py-2 text-left text-xs text-white/60 transition hover:text-white" @click="showLogoutConfirmation = true">Log out</button>
     </aside>
 
     <div class="min-w-0 flex-1">
@@ -141,6 +148,7 @@ async function saveProfile() {
         <span class="hidden text-xs font-medium text-[#838c7e] lg:block">CUSTOMER DASHBOARD <span class="mx-2 text-[#bdc5b7]">/</span> MY PROFILE</span>
         <div class="ml-auto flex items-center gap-4">
           <a href="mailto:humblemk40@gmail.com" class="text-xs font-semibold text-[#5c6e5b] transition hover:text-[#173d2c]">Help &amp; support</a>
+          <button type="button" class="text-xs font-semibold text-[#5c6e5b] transition hover:text-[#173d2c]" @click="showLogoutConfirmation = true">Log out</button>
           <span class="grid size-9 place-items-center overflow-hidden rounded-full bg-[#edf3e5] text-sm font-bold text-[#47733b]" aria-label="User profile">
             <img v-if="currentUser?.profileImage" :src="currentUser.profileImage" alt="" class="size-full object-cover">
             <span v-else>{{ currentUser?.name?.trim()?.charAt(0)?.toUpperCase() || 'U' }}</span>
@@ -249,4 +257,16 @@ async function saveProfile() {
       </div>
     </div>
   </main>
+  <Teleport to="body">
+    <div v-if="showLogoutConfirmation" class="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" @click.self="showLogoutConfirmation = false">
+      <section role="dialog" aria-modal="true" aria-labelledby="customer-logout-title" class="w-full max-w-sm rounded-xl bg-white p-6 text-[#203126] shadow-2xl">
+        <h2 id="customer-logout-title" class="font-serif text-2xl text-[#173d2c]">Log out?</h2>
+        <p class="mt-3 text-sm leading-6 text-[#637064]">Are you sure you want to log out?</p>
+        <div class="mt-6 flex justify-end gap-3">
+          <button type="button" class="rounded-lg border border-[#cfd9c6] px-4 py-2.5 text-sm font-semibold text-[#36543a] hover:bg-[#f5f7f1]" @click="showLogoutConfirmation = false">No</button>
+          <button type="button" class="rounded-lg bg-[#47733b] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#315e31]" @click="confirmLogout">Yes, log out</button>
+        </div>
+      </section>
+    </div>
+  </Teleport>
 </template>

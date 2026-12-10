@@ -13,6 +13,7 @@ const notice = ref('')
 const isSubmitting = ref(false)
 const showPassword = ref(false)
 const showConfirmPassword = ref(false)
+const route = useRoute()
 const form = reactive({
   firstName: '',
   lastName: '',
@@ -41,7 +42,11 @@ async function handleSignIn() {
         remember: form.remember
       }
     })
-    await navigateTo(result.user.role === 'admin' ? '/admin' : '/dashboard/dash')
+    const requestedDestination = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') && !route.query.redirect.startsWith('//')
+      ? route.query.redirect
+      : ''
+    const destination = result.user.role === 'admin' ? '/admin' : requestedDestination || '/dashboard/dash'
+    await navigateTo(destination)
   } catch (error) {
     notice.value = error?.data?.statusMessage || 'Unable to create your account. Please try again.'
   } finally {

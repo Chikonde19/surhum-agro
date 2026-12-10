@@ -15,6 +15,7 @@ const showPassword = ref(false)
 const remember = ref(false)
 const notice = ref('')
 const isSubmitting = ref(false)
+const route = useRoute()
 
 async function handleLogin() {
   notice.value = ''
@@ -25,7 +26,12 @@ async function handleLogin() {
       method: 'POST',
       body: { email: email.value, password: password.value, remember: remember.value }
     });
-    const destination = result.user.role === 'admin' ? '/admin' : '/dashboard/dash'
+    const requestedDestination = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') && !route.query.redirect.startsWith('//')
+      ? route.query.redirect
+      : ''
+    const destination = result.user.role === 'admin'
+      ? '/admin'
+      : requestedDestination || '/dashboard/dash'
     await navigateTo(destination)
   } catch (error) {
     notice.value = error?.data?.statusMessage || 'Unable to log in. Please try again.'
