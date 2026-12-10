@@ -15,7 +15,8 @@ export default defineNuxtConfig({
     mongodbDb: 'SURHUM-AGRO',
     resendApiKey: '',
     emailFrom: '',
-    emailReplyTo: ''
+    emailReplyTo: '',
+    appBaseUrl: ''
   },
   routeRules: {
     // This page does not depend on a logged-in user or live database data.

@@ -1,4 +1,6 @@
 <script setup>
+definePageMeta({ middleware: 'home' })
+
 useHead({
   title: 'SURHUM AGRO | Growing Agriculture',
   meta: [

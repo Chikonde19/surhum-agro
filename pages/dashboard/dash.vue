@@ -27,7 +27,7 @@ function moveProductSlide(step) {
 onMounted(() => {
   carouselTimer = window.setInterval(() => {
     if (!carouselPaused.value) moveProductSlide(1)
-  }, 5500)
+  }, 1500)
 })
 
 onBeforeUnmount(() => window.clearInterval(carouselTimer))
@@ -48,7 +48,7 @@ async function handleLogout() {
 <template>
   <main class="min-h-screen bg-[#f5f6f1] text-[#203126] lg:flex">
     <aside class="hidden w-64 shrink-0 flex-col bg-[#173d2c] px-5 py-7 text-white lg:flex">
-      <NuxtLink to="/" class="mb-12 inline-flex items-center gap-3" aria-label="SURHUM AGRO home">
+      <NuxtLink to="/dashboard/dash" class="mb-12 inline-flex items-center gap-3" aria-label="Dashboard home">
         <span class="grid size-10 place-items-center rounded-full border border-lime-200/70 font-serif text-xl">S</span>
         <span class="text-sm font-extrabold tracking-tight">SURHUM <span class="text-lime-300">AGRO</span><small class="mt-1 block text-[8px] font-medium tracking-[0.22em] text-white/60">FARMING THE FUTURE</small></span>
       </NuxtLink>
@@ -81,12 +81,12 @@ async function handleLogout() {
         <p class="mb-3 text-[10px] leading-5 text-white/60">Questions about a product? Talk to our Lusaka team.</p>
         <a href="mailto:humblemk40@gmail.com" class="text-[10px] font-bold text-lime-200 hover:text-white">Contact our team ↗</a>
       </div>
-      <NuxtLink to="/" class="mt-5 px-3 py-2 text-xs text-white/60 transition hover:text-white">← Back to website</NuxtLink>
+      <NuxtLink to="/dashboard/dash" class="mt-5 px-3 py-2 text-xs text-white/60 transition hover:text-white">← Dashboard home</NuxtLink>
     </aside>
 
     <div class="min-w-0 flex-1">
       <header class="flex h-[72px] items-center justify-between border-b border-[#e7eae2] bg-white px-5 sm:px-8 lg:px-10">
-        <NuxtLink to="/" class="inline-flex items-center gap-2 text-sm font-extrabold tracking-tight text-[#173d2c] lg:hidden">
+        <NuxtLink to="/dashboard/dash" class="inline-flex items-center gap-2 text-sm font-extrabold tracking-tight text-[#173d2c] lg:hidden">
           <span class="grid size-9 place-items-center rounded-full border border-[#83a94b] font-serif text-lg">S</span>
           <span>SURHUM <span class="text-[#83a94b]">AGRO</span></span>
         </NuxtLink>
@@ -197,7 +197,7 @@ async function handleLogout() {
 
         <footer class="mt-8 flex flex-col gap-2 border-t border-[#e3e8df] pt-5 text-[10px] text-[#99a092] sm:flex-row sm:items-center sm:justify-between">
           <span>© {{ new Date().getFullYear() }} SURHUM AGRO</span>
-          <NuxtLink to="/" class="font-semibold text-[#73816e] hover:text-[#173d2c]">Back to SURHUM AGRO website ↗</NuxtLink>
+          <NuxtLink to="/dashboard/dash" class="font-semibold text-[#73816e] hover:text-[#173d2c]">Dashboard home ↑</NuxtLink>
         </footer>
       </div>
     </div>

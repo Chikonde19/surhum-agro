@@ -41,7 +41,7 @@ async function handleLogout() {
 <template>
   <main class="min-h-screen bg-[#f5f6f1] text-[#203126] lg:flex">
     <aside class="hidden w-64 shrink-0 flex-col bg-[#173d2c] px-5 py-7 text-white lg:flex">
-      <NuxtLink to="/" class="mb-12 inline-flex items-center gap-3" aria-label="SURHUM AGRO home">
+      <NuxtLink to="/dashboard/dash" class="mb-12 inline-flex items-center gap-3" aria-label="Dashboard home">
         <span class="grid size-10 place-items-center rounded-full border border-lime-200/70 font-serif text-xl">S</span>
         <span class="text-sm font-extrabold tracking-tight">SURHUM <span class="text-lime-300">AGRO</span><small class="mt-1 block text-[8px] font-medium tracking-[0.22em] text-white/60">FARMING THE FUTURE</small></span>
       </NuxtLink>
@@ -53,12 +53,12 @@ async function handleLogout() {
         <NuxtLink to="/dashboard/profile" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-white/70 hover:bg-white/10 hover:text-white">♙ My profile</NuxtLink>
         <button type="button" class="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-white/70 hover:bg-white/10 hover:text-white" @click="handleLogout">⎋ Log out</button>
       </nav>
-      <NuxtLink to="/" class="mt-auto px-3 py-2 text-xs text-white/60 hover:text-white">← Back to website</NuxtLink>
+      <NuxtLink to="/dashboard/dash" class="mt-auto px-3 py-2 text-xs text-white/60 hover:text-white">← Dashboard home</NuxtLink>
     </aside>
 
     <div class="min-w-0 flex-1">
       <header class="flex h-[72px] items-center justify-between border-b border-[#e7eae2] bg-white px-5 sm:px-8 lg:px-10">
-        <NuxtLink to="/" class="text-sm font-extrabold tracking-tight text-[#173d2c] lg:hidden">SURHUM <span class="text-[#83a94b]">AGRO</span></NuxtLink>
+        <NuxtLink to="/dashboard/dash" class="text-sm font-extrabold tracking-tight text-[#173d2c] lg:hidden">SURHUM <span class="text-[#83a94b]">AGRO</span></NuxtLink>
         <span class="hidden text-xs font-medium text-[#838c7e] lg:block">CUSTOMER DASHBOARD <span class="mx-2 text-[#bdc5b7]">/</span> ORDER HISTORY</span>
         <NuxtLink to="/dashboard/profile" class="ml-auto text-xs font-semibold text-[#5c6e5b] hover:text-[#173d2c]">My profile</NuxtLink>
       </header>

@@ -31,7 +31,7 @@ async function handleSignIn() {
 
   isSubmitting.value = true
   try {
-    await $fetch('/api/auth/register', {
+    const result = await $fetch('/api/auth/register', {
       method: 'POST',
       body: {
         firstName: form.firstName,
@@ -41,7 +41,7 @@ async function handleSignIn() {
         remember: form.remember
       }
     })
-    await navigateTo('/dashboard/dash')
+    await navigateTo(result.user.role === 'admin' ? '/admin' : '/dashboard/dash')
   } catch (error) {
     notice.value = error?.data?.statusMessage || 'Unable to create your account. Please try again.'
   } finally {
@@ -198,7 +198,8 @@ async function handleSignIn() {
           <p v-if="notice" role="status" class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">{{ notice }}</p>
         </form>
 
-        <p class="mt-6 text-center text-xs text-[#81887c]">Already have an account? <NuxtLink to="/login" class="font-bold text-[#66843c] hover:underline">Log in</NuxtLink></p>
+          <p class="mt-6 text-center text-xs text-[#81887c]">Forgot your password? <NuxtLink to="/forgot-password" class="font-bold text-[#66843c] hover:underline">Reset it</NuxtLink></p>
+        <p class="mt-3 text-center text-xs text-[#81887c]">Already have an account? <NuxtLink to="/login" class="font-bold text-[#66843c] hover:underline">Log in</NuxtLink></p>
 
         <p class="mt-6 text-center text-xs leading-5 text-[#81887c]">By creating an account, you agree to our <a href="mailto:humblemk40@gmail.com?subject=Terms%20and%20conditions" class="font-semibold text-[#66843c] hover:underline">Terms</a> and <a href="mailto:humblemk40@gmail.com?subject=Privacy%20policy" class="font-semibold text-[#66843c] hover:underline">Privacy Policy</a>.</p>
       </div>

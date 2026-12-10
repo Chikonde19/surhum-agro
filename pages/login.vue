@@ -97,7 +97,7 @@ async function handleLogin() {
             <div>
               <div class="mb-2 flex items-center justify-between gap-3">
                 <label for="login-password" class="block text-xs font-bold text-[#364538]">Password</label>
-                <a href="mailto:humblemk40@gmail.com?subject=Login%20help" class="text-[11px] font-semibold text-[#6d8a45] hover:underline">Forgot password?</a>
+                <NuxtLink to="/forgot-password" class="text-[11px] font-semibold text-[#6d8a45] hover:underline">Forgot password?</NuxtLink>
               </div>
               <div class="relative">
                 <input

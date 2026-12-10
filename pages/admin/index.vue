@@ -268,11 +268,11 @@ onMounted(loadAdminData)
     <header class="bg-[#173d2c] text-white">
       <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
         <div>
-          <NuxtLink to="/" class="text-sm font-extrabold tracking-tight">SURHUM <span class="text-lime-300">AGRO</span></NuxtLink>
+          <NuxtLink to="/admin" class="text-sm font-extrabold tracking-tight">SURHUM <span class="text-lime-300">AGRO</span></NuxtLink>
           <p class="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/60">Administrator workspace</p>
         </div>
         <div class="flex items-center gap-3">
-          <NuxtLink to="/" class="text-xs font-semibold text-white/75 hover:text-white">View site</NuxtLink>
+          <NuxtLink to="/admin" class="text-xs font-semibold text-white/75 hover:text-white">Admin home</NuxtLink>
           <button type="button" class="rounded border border-white/25 px-3 py-2 text-xs font-bold hover:bg-white/10" @click="handleLogout">Log out</button>
         </div>
       </div>
