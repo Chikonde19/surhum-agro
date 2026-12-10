@@ -258,7 +258,7 @@ async function toggleCustomer(customer) {
 
 async function confirmLogout() {
   await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined)
-  await navigateTo('/login')
+  await navigateTo('/')
 }
 
 onMounted(loadAdminData)
