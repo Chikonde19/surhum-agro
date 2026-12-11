@@ -7,12 +7,12 @@ export default defineNuxtRouteMiddleware(async (to) => {
     }>('/api/auth/me')
 
     if (!session.authenticated) {
-      return navigateTo({ path: '/login', query: { redirect: to.fullPath } })
+      return navigateTo({ path: '/login', query: { redirect: to.fullPath } }, { replace: true })
     }
     if (session.user?.role === 'admin') {
-      return navigateTo('/admin')
+      return navigateTo('/admin', { replace: true })
     }
   } catch {
-    return navigateTo({ path: '/login', query: { redirect: to.fullPath } })
+    return navigateTo({ path: '/login', query: { redirect: to.fullPath } }, { replace: true })
   }
 })

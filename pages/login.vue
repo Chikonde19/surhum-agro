@@ -32,7 +32,9 @@ async function handleLogin() {
     const destination = result.user.role === 'admin'
       ? '/admin'
       : requestedDestination || '/dashboard/dash'
-    await navigateTo(destination)
+    // Replace the login page so the phone/browser Back button returns to the
+    // page before login instead of reopening a stale login screen.
+    await navigateTo(destination, { replace: true })
   } catch (error) {
     notice.value = error?.data?.statusMessage || 'Unable to log in. Please try again.'
   } finally {

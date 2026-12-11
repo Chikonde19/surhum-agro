@@ -7,13 +7,13 @@ export default defineNuxtRouteMiddleware(async () => {
     }>('/api/auth/me')
 
     if (!session.authenticated) {
-      return navigateTo('/login')
+      return navigateTo('/login', { replace: true })
     }
 
     if (session.user?.role !== 'admin') {
-      return navigateTo('/dashboard/dash')
+      return navigateTo('/dashboard/dash', { replace: true })
     }
   } catch {
-    return navigateTo('/login')
+    return navigateTo('/login', { replace: true })
   }
 })

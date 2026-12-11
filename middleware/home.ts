@@ -8,7 +8,7 @@ export default defineNuxtRouteMiddleware(async () => {
 
     if (!session.authenticated) return
 
-    return navigateTo(session.user?.role === 'admin' ? '/admin' : '/dashboard/dash')
+    return navigateTo(session.user?.role === 'admin' ? '/admin' : '/dashboard/dash', { replace: true })
   } catch {
     // Keep the public landing page available if session lookup is unavailable.
   }
