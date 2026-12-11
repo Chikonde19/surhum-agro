@@ -10,7 +10,13 @@ const productImageSchema = z.string().trim().max(900_000).refine((value) => {
 })
 
 export const productSchema = z.object({
-  id: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80),
+  // Accept URL keys entered as ordinary words and normalize them before storage.
+  // This keeps the form forgiving while preserving a stable URL-safe key.
+  id: z.string().trim().toLowerCase().transform((value) => value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')).pipe(z.string().min(1).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80)),
   name: z.string().trim().min(2).max(80),
   category: z.string().trim().min(2).max(80),
   summary: z.string().trim().min(8).max(240),
