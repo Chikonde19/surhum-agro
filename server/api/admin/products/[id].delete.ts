@@ -4,12 +4,9 @@ import { connectToDatabase } from '../../../utils/mongodb'
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const id = getRouterParam(event, 'id') || ''
-  const result = await (await connectToDatabase()).db.collection('products').updateOne(
-    { id },
-    { $set: { isActive: false, updatedAt: new Date() } }
-  )
+  const result = await (await connectToDatabase()).db.collection('products').deleteOne({ id })
 
-  if (!result.matchedCount) {
+  if (!result.deletedCount) {
     throw createError({ statusCode: 404, statusMessage: 'Product not found.' })
   }
 

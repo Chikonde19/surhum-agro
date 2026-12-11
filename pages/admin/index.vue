@@ -192,11 +192,25 @@ async function saveProduct() {
 async function archiveProduct(product) {
   if (!window.confirm(`Archive ${product.name}? It will no longer appear in the public catalogue.`)) return
   try {
-    await $fetch(`/api/admin/products/${product.id}`, { method: 'DELETE' })
+    await $fetch(`/api/admin/products/${product.id}`, { method: 'PATCH' })
     notice.value = `${product.name} archived.`
     await loadAdminData()
   } catch (requestError) {
     error.value = requestError?.data?.statusMessage || 'Could not archive this product.'
+  }
+}
+
+async function deleteProduct(product) {
+  if (!window.confirm(`Permanently delete ${product.name}? This cannot be undone. Use Archive instead if you may want to restore it later.`)) return
+  error.value = ''
+  notice.value = ''
+  try {
+    await $fetch(`/api/admin/products/${product.id}`, { method: 'DELETE' })
+    notice.value = `${product.name} permanently deleted.`
+    if (editingId.value === product.id) resetProductForm()
+    await loadAdminData()
+  } catch (requestError) {
+    error.value = requestError?.data?.statusMessage || 'Could not delete this product.'
   }
 }
 
@@ -338,7 +352,7 @@ onMounted(loadAdminData)
           <article v-for="product in products" :key="product.id" class="flex flex-col gap-4 rounded-xl border border-[#e3e9de] bg-white p-4 shadow-sm sm:flex-row sm:items-center">
             <img :src="product.image" :alt="product.imageAlt" class="h-20 w-full rounded-lg object-cover sm:w-28">
             <div class="min-w-0 flex-1"><p class="text-[10px] font-bold uppercase tracking-wide text-[#779647]">{{ product.category }}</p><h3 class="mt-1 font-bold text-[#294432]">{{ product.name }}</h3><p v-if="product.price != null" class="mt-1 text-sm font-bold text-[#47733b]">{{ new Intl.NumberFormat('en-ZM', { style: 'currency', currency: 'ZMW' }).format(product.price) }}</p><p class="mt-1 text-xs text-[#879083]">/{{ product.id }} · {{ product.isActive === false ? 'Archived' : 'Published' }}</p></div>
-            <div class="flex gap-2"><button type="button" class="rounded border border-[#cfd9c6] px-3 py-2 text-xs font-bold text-[#36543a]" @click="editProduct(product)">Edit</button><button v-if="product.isActive !== false" type="button" class="rounded border border-red-200 px-3 py-2 text-xs font-bold text-red-700" @click="archiveProduct(product)">Archive</button></div>
+            <div class="flex flex-wrap gap-2"><button type="button" class="rounded border border-[#cfd9c6] px-3 py-2 text-xs font-bold text-[#36543a]" @click="editProduct(product)">Edit</button><button v-if="product.isActive !== false" type="button" class="rounded border border-amber-200 px-3 py-2 text-xs font-bold text-amber-800" @click="archiveProduct(product)">Archive</button><button type="button" class="rounded border border-red-200 px-3 py-2 text-xs font-bold text-red-700" @click="deleteProduct(product)">Delete</button></div>
           </article>
           <p v-if="!loading && !products.length" class="rounded-xl border border-dashed border-[#cfd9c6] bg-white p-6 text-sm text-[#758071]">No products found.</p>
         </div>
