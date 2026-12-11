@@ -25,7 +25,7 @@ watch(productId, () => {
 const { data: authSession } = await useFetch('/api/auth/me')
 
 const enquiry = reactive({ name: '', email: '', phone: '', message: '' })
-const orderRequest = reactive({ phone: authSession.value?.user?.phone || '', quantity: 1, message: '' })
+const orderRequest = reactive({ phone: '', quantity: 1, message: '' })
 const enquiryNotice = ref('')
 const orderNotice = ref('')
 const isSendingEnquiry = ref(false)
@@ -59,7 +59,7 @@ async function submitOrderRequest() {
       body: { ...orderRequest, productId: product.value.id }
     })
     orderNotice.value = response.message
-    Object.assign(orderRequest, { quantity: 1, message: '' })
+    Object.assign(orderRequest, { phone: '', quantity: 1, message: '' })
   } catch (error) {
     orderNotice.value = error?.data?.statusMessage || 'Unable to send your order request right now.'
   } finally {

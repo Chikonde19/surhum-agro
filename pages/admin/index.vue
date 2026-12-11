@@ -307,7 +307,7 @@ onMounted(loadAdminData)
 
       <section v-else-if="activeTab === 'products'" class="grid gap-6 xl:grid-cols-[minmax(300px,0.8fr)_1.2fr]" aria-labelledby="products-title">
         <form class="h-fit space-y-4 rounded-xl border border-[#e3e9de] bg-white p-5 shadow-sm" @submit.prevent="saveProduct">
-          <div class="flex items-center justify-between gap-3"><h2 id="products-title" class="font-serif text-2xl text-[#173d2c]">{{ editingId ? 'Edit product' : 'Add a product' }}</h2><button v-if="editingId" type="button" class="text-xs font-semibold text-[#66843c] hover:underline" @click="resetProductForm">Cancel</button></div>
+          <div class="flex items-center justify-between gap-3"><h2 id="products-title" class="font-serif text-2xl text-[#173d2c]">{{ editingId ? 'Edit product' : 'Add a product' }}</h2><div class="flex items-center gap-3"><span class="text-xs text-[#758071]">{{ overview.products }}/35 active</span><button v-if="editingId" type="button" class="text-xs font-semibold text-[#66843c] hover:underline" @click="resetProductForm">Cancel</button></div></div>
           <div class="space-y-2">
             <label class="block text-xs font-bold text-[#364538]">Product photos (up to {{ MAX_PRODUCT_IMAGES }})
               <input ref="imageInput" type="file" accept="image/jpeg,image/png,image/webp" multiple :disabled="productForm.images.length >= MAX_PRODUCT_IMAGES || imageBusy" class="mt-1 block w-full rounded border border-[#dce2d6] px-3 py-2 text-sm font-normal file:mr-3 file:rounded file:border-0 file:bg-[#edf3e8] file:px-3 file:py-2 file:text-xs file:font-bold file:text-[#36543a] disabled:opacity-60" @change="handleProductImages">
@@ -331,7 +331,7 @@ onMounted(loadAdminData)
           </label>
           <label class="block text-xs font-bold text-[#364538]">Product highlights, one per line<textarea v-model="pointsText" required rows="3" class="mt-1 w-full rounded border border-[#dce2d6] px-3 py-2 text-sm font-normal"></textarea></label>
           <label v-if="editingId" class="flex items-center gap-2 text-xs font-semibold text-[#526252]"><input v-model="productForm.isActive" type="checkbox">Visible in public catalogue</label>
-          <button type="submit" :disabled="imageBusy" class="w-full rounded-lg bg-[#47733b] px-4 py-3 text-sm font-bold text-white hover:bg-[#315e31] disabled:cursor-wait disabled:opacity-60">{{ imageBusy ? 'Preparing photos…' : editingId ? 'Save product' : 'Add product' }}</button>
+          <button type="submit" :disabled="imageBusy || (!editingId && overview.products >= 35)" class="w-full rounded-lg bg-[#47733b] px-4 py-3 text-sm font-bold text-white hover:bg-[#315e31] disabled:cursor-not-allowed disabled:opacity-60">{{ imageBusy ? 'Preparing photos…' : editingId ? 'Save product' : overview.products >= 35 ? 'Product limit reached' : 'Add product' }}</button>
         </form>
 
         <div class="space-y-3">
