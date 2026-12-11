@@ -24,7 +24,7 @@ watch(productId, () => {
 
 const { data: authSession } = await useFetch('/api/auth/me')
 
-const enquiry = reactive({ name: '', email: '', phone: '', message: '' })
+const enquiry = reactive({ phone: '', message: '' })
 const orderRequest = reactive({ phone: '', quantity: 1, message: '' })
 const enquiryNotice = ref('')
 const orderNotice = ref('')
@@ -41,7 +41,7 @@ async function submitEnquiry() {
       body: { ...enquiry, productId: product.value.id }
     })
     enquiryNotice.value = response.message
-    Object.assign(enquiry, { name: '', email: '', phone: '', message: '' })
+    Object.assign(enquiry, { phone: '', message: '' })
   } catch (error) {
     enquiryNotice.value = error?.data?.statusMessage || 'Unable to send your enquiry right now.'
   } finally {
@@ -149,15 +149,23 @@ useHead(() => ({
           <p class="detail-info-intro">Order requests are quote requests. Our team will confirm availability and pricing with you; this site does not take payment.</p>
 
           <div class="mt-8 grid gap-6 lg:grid-cols-2">
-            <form class="space-y-4 rounded-xl border border-[#dce3d5] bg-white p-5" @submit.prevent="submitEnquiry">
+            <form v-if="authSession?.user?.role === 'customer'" class="space-y-4 rounded-xl border border-[#dce3d5] bg-white p-5" @submit.prevent="submitEnquiry">
               <h3 class="text-lg font-bold text-[#173d2c]">Product enquiry</h3>
-              <label class="block text-sm font-semibold text-[#364538]">Your name<input v-model.trim="enquiry.name" required maxlength="100" class="mt-1 w-full rounded border border-[#dce2d6] px-3 py-2 font-normal" autocomplete="name"></label>
-              <label class="block text-sm font-semibold text-[#364538]">Email<input v-model.trim="enquiry.email" required type="email" maxlength="254" class="mt-1 w-full rounded border border-[#dce2d6] px-3 py-2 font-normal" autocomplete="email"></label>
-              <label class="block text-sm font-semibold text-[#364538]">Phone (optional)<input v-model.trim="enquiry.phone" type="tel" maxlength="30" class="mt-1 w-full rounded border border-[#dce2d6] px-3 py-2 font-normal" autocomplete="tel"></label>
+              <p class="text-sm text-[#637064]">Enquiring as <strong>{{ authSession.user.name }}</strong> ({{ authSession.user.email }})</p>
+              <label class="block text-sm font-semibold text-[#364538]">Contact phone<input v-model.trim="enquiry.phone" required type="tel" minlength="5" maxlength="30" class="mt-1 w-full rounded border border-[#dce2d6] px-3 py-2 font-normal" autocomplete="tel"></label>
               <label class="block text-sm font-semibold text-[#364538]">How can we help?<textarea v-model.trim="enquiry.message" required minlength="5" maxlength="2000" rows="4" class="mt-1 w-full rounded border border-[#dce2d6] px-3 py-2 font-normal"></textarea></label>
               <button :disabled="isSendingEnquiry" class="rounded bg-[#47733b] px-4 py-3 text-sm font-bold text-white disabled:opacity-60">{{ isSendingEnquiry ? 'Sending…' : 'Send enquiry' }}</button>
               <p v-if="enquiryNotice" role="status" class="text-sm text-[#47733b]">{{ enquiryNotice }}</p>
             </form>
+            <div v-else class="space-y-4 rounded-xl border border-[#dce3d5] bg-white p-5">
+              <h3 class="text-lg font-bold text-[#173d2c]">Sign in to send an enquiry</h3>
+              <p class="text-sm leading-6 text-[#637064]">Use your customer account so we can include your name and email with your enquiry.</p>
+              <div v-if="!authSession?.authenticated" class="flex flex-wrap gap-3">
+                <NuxtLink :to="{ path: '/signin', query: { redirect: `${route.path}#contact-product` } }" class="rounded bg-[#47733b] px-4 py-3 text-sm font-bold text-white">Register first</NuxtLink>
+                <NuxtLink :to="{ path: '/login', query: { redirect: `${route.path}#contact-product` } }" class="rounded border border-[#cfd9c6] px-4 py-3 text-sm font-bold text-[#36543a]">Log in</NuxtLink>
+              </div>
+              <NuxtLink v-else to="/products" class="inline-flex rounded border border-[#cfd9c6] px-4 py-3 text-sm font-bold text-[#36543a]">Browse products</NuxtLink>
+            </div>
 
             <form v-if="authSession?.user?.role === 'customer'" class="space-y-4 rounded-xl border border-[#dce3d5] bg-white p-5" @submit.prevent="submitOrderRequest">
               <h3 class="text-lg font-bold text-[#173d2c]">Request an order quote</h3>

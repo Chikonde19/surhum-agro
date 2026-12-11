@@ -1,17 +1,23 @@
 import { z } from 'zod'
-import { ObjectId } from 'mongodb'
 import { defaultProducts } from '../../../utils/catalog'
+import { getCurrentUser } from '../../utils/auth'
 import { connectToDatabase } from '../../utils/mongodb'
 
 const enquirySchema = z.object({
-  name: z.string().trim().min(2).max(100),
-  email: z.string().trim().email().max(254),
-  phone: z.string().trim().max(30).optional().default(''),
+  phone: z.string().trim().min(5).max(30),
   productId: z.string().trim().max(80),
   message: z.string().trim().min(5).max(2000)
 })
 
 export default defineEventHandler(async (event) => {
+  const user = await getCurrentUser(event)
+  if (!user) {
+    throw createError({ statusCode: 401, statusMessage: 'Please register or log in with a customer account before sending an enquiry.' })
+  }
+  if (user.role !== 'customer') {
+    throw createError({ statusCode: 403, statusMessage: 'Only registered customer accounts can send enquiries.' })
+  }
+
   const result = enquirySchema.safeParse(await readBody(event))
   if (!result.success) {
     throw createError({ statusCode: 400, statusMessage: 'Please provide valid enquiry details.' })
@@ -27,7 +33,8 @@ export default defineEventHandler(async (event) => {
 
   const enquiry = {
     ...result.data,
-    email: result.data.email.toLowerCase(),
+    name: user.name,
+    email: user.email,
     productName: product.name,
     status: 'new',
     adminNote: '',
