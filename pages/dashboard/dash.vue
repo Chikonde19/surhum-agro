@@ -50,7 +50,7 @@ async function confirmLogout() {
   <main class="min-h-screen bg-[#f5f6f1] text-[#203126] lg:flex">
     <aside class="hidden w-64 shrink-0 flex-col bg-[#173d2c] px-5 py-7 text-white lg:flex">
       <NuxtLink to="/dashboard/dash" class="mb-12 inline-flex items-center gap-3" aria-label="Dashboard home">
-        <span class="grid size-10 place-items-center rounded-full border border-lime-200/70 font-serif text-xl">S</span>
+        <SiteBrandMark class="grid size-10 place-items-center rounded-full border border-lime-200/70 font-serif text-xl" />
         <span class="text-sm font-extrabold tracking-tight">SURHUM <span class="text-lime-300">AGRO</span><small class="mt-1 block text-[8px] font-medium tracking-[0.22em] text-white/60">FARMING THE FUTURE</small></span>
       </NuxtLink>
 
@@ -88,7 +88,7 @@ async function confirmLogout() {
     <div class="min-w-0 flex-1">
       <header class="flex h-[72px] items-center justify-between border-b border-[#e7eae2] bg-white px-5 sm:px-8 lg:px-10">
         <NuxtLink to="/dashboard/dash" class="inline-flex items-center gap-2 text-sm font-extrabold tracking-tight text-[#173d2c] lg:hidden">
-          <span class="grid size-9 place-items-center rounded-full border border-[#83a94b] font-serif text-lg">S</span>
+          <SiteBrandMark class="grid size-9 place-items-center rounded-full border border-[#83a94b] font-serif text-lg" />
           <span>SURHUM <span class="text-[#83a94b]">AGRO</span></span>
         </NuxtLink>
         <span class="hidden text-xs font-medium text-[#838c7e] lg:block">CUSTOMER DASHBOARD <span class="mx-2 text-[#bdc5b7]">/</span> OVERVIEW</span>

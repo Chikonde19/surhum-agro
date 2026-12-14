@@ -67,7 +67,7 @@ async function handleSignIn() {
 
       <div class="relative flex min-h-screen flex-col justify-between p-12 text-white xl:p-16">
         <NuxtLink to="/" class="inline-flex w-fit items-center gap-3" aria-label="SURHUM AGRO home">
-          <span class="grid size-11 place-items-center rounded-full border border-lime-200/70 font-serif text-2xl">S</span>
+          <SiteBrandMark class="grid size-11 place-items-center rounded-full border border-lime-200/70 font-serif text-2xl" />
           <span class="text-sm font-extrabold tracking-tight">SURHUM <span class="text-lime-300">AGRO</span><small class="mt-1 block text-[9px] font-medium tracking-[0.22em] text-white/70">FARMING THE FUTURE</small></span>
         </NuxtLink>
 
@@ -87,7 +87,7 @@ async function handleSignIn() {
     <section class="flex min-h-screen flex-col px-5 py-6 sm:px-10 lg:px-12 xl:px-20">
       <header class="flex items-center justify-between lg:justify-end">
         <NuxtLink to="/" class="inline-flex items-center gap-2 text-sm font-extrabold tracking-tight text-[#173d2c] lg:hidden">
-          <span class="grid size-9 place-items-center rounded-full border border-[#83a94b] font-serif text-lg">S</span>
+          <SiteBrandMark class="grid size-9 place-items-center rounded-full border border-[#83a94b] font-serif text-lg" />
           <span>SURHUM <span class="text-[#83a94b]">AGRO</span></span>
         </NuxtLink>
         <NuxtLink to="/" class="text-sm font-medium text-[#637064] transition hover:text-[#173d2c]">

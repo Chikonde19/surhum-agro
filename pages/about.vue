@@ -32,7 +32,7 @@ const values = [
   <main class="about-page">
     <header class="about-nav">
       <nav class="about-wrap nav-inner" aria-label="Main navigation">
-        <NuxtLink to="/" class="about-brand"><span class="brand-mark">S</span><span>SURHUM <b>AGRO</b><small>FARMING THE FUTURE</small></span></NuxtLink>
+        <NuxtLink to="/" class="about-brand"><SiteBrandMark class="brand-mark" /><span>SURHUM <b>AGRO</b><small>FARMING THE FUTURE</small></span></NuxtLink>
         <div class="nav-links">
           <NuxtLink to="/">Home</NuxtLink>
           <NuxtLink to="/products">Products</NuxtLink>
@@ -102,7 +102,7 @@ const values = [
 
     <footer class="about-footer">
       <div class="about-wrap footer-inner">
-        <NuxtLink to="/" class="about-brand footer-brand"><span class="brand-mark">S</span><span>SURHUM <b>AGRO</b><small>FARMING THE FUTURE</small></span></NuxtLink>
+        <NuxtLink to="/" class="about-brand footer-brand"><SiteBrandMark class="brand-mark" /><span>SURHUM <b>AGRO</b><small>FARMING THE FUTURE</small></span></NuxtLink>
         <span>Growing agriculture, creating opportunities.</span>
         <NuxtLink to="/">Back to home ↑</NuxtLink>
       </div>

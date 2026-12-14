@@ -29,7 +29,7 @@ const enquiryLink = (name) => `mailto:humblemk40@gmail.com?subject=${encodeURICo
     <header class="products-header">
       <nav class="products-wrap products-nav" aria-label="Main navigation">
         <NuxtLink to="/" class="products-brand" aria-label="SURHUM AGRO home">
-          <span class="products-brand-mark">S</span>
+          <SiteBrandMark class="products-brand-mark" />
           <span>SURHUM <b>AGRO</b><small>FARMING THE FUTURE</small></span>
         </NuxtLink>
         <div class="products-nav-links">
@@ -98,7 +98,7 @@ const enquiryLink = (name) => `mailto:humblemk40@gmail.com?subject=${encodeURICo
 
     <footer id="product-contact" class="products-footer">
       <div class="products-wrap products-footer-main">
-        <NuxtLink to="/" class="products-brand footer-brand"><span class="products-brand-mark">S</span><span>SURHUM <b>AGRO</b><small>FARMING THE FUTURE</small></span></NuxtLink>
+        <NuxtLink to="/" class="products-brand footer-brand"><SiteBrandMark class="products-brand-mark" /><span>SURHUM <b>AGRO</b><small>FARMING THE FUTURE</small></span></NuxtLink>
         <p>Growing agriculture,<br>creating opportunities.</p>
         <div class="products-footer-links"><NuxtLink to="/">Home</NuxtLink><NuxtLink to="/about">About us</NuxtLink><a href="mailto:humblemk40@gmail.com">Email us</a></div>
       </div>

@@ -56,7 +56,7 @@ async function handleLogin() {
         <div class="absolute -bottom-10 -left-6 size-60 rounded-full border border-lime-200/20"></div>
 
         <NuxtLink to="/" class="relative inline-flex w-fit items-center gap-3" aria-label="SURHUM AGRO home">
-          <span class="grid size-11 place-items-center rounded-full border border-lime-200/70 font-serif text-2xl">S</span>
+          <SiteBrandMark class="grid size-11 place-items-center rounded-full border border-lime-200/70 font-serif text-2xl" />
           <span class="text-sm font-extrabold tracking-tight">SURHUM <span class="text-lime-300">AGRO</span><small class="mt-1 block text-[9px] font-medium tracking-[0.22em] text-white/70">FARMING THE FUTURE</small></span>
         </NuxtLink>
 
@@ -73,7 +73,7 @@ async function handleLogin() {
       <section class="flex flex-col px-6 py-7 sm:px-10 sm:py-9 lg:px-14 xl:px-20">
         <header class="flex items-center justify-between">
           <NuxtLink to="/" class="inline-flex items-center gap-2 text-sm font-extrabold tracking-tight text-[#173d2c] lg:hidden">
-            <span class="grid size-9 place-items-center rounded-full border border-[#83a94b] font-serif text-lg">S</span>
+            <SiteBrandMark class="grid size-9 place-items-center rounded-full border border-[#83a94b] font-serif text-lg" />
             <span>SURHUM <span class="text-[#83a94b]">AGRO</span></span>
           </NuxtLink>
           <span class="hidden text-xs font-medium text-[#98a091] lg:block">CUSTOMER PORTAL</span>

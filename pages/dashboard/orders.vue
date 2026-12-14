@@ -43,7 +43,7 @@ async function confirmLogout() {
   <main class="min-h-screen bg-[#f5f6f1] text-[#203126] lg:flex">
     <aside class="hidden w-64 shrink-0 flex-col bg-[#173d2c] px-5 py-7 text-white lg:flex">
       <NuxtLink to="/dashboard/dash" class="mb-12 inline-flex items-center gap-3" aria-label="Dashboard home">
-        <span class="grid size-10 place-items-center rounded-full border border-lime-200/70 font-serif text-xl">S</span>
+        <SiteBrandMark class="grid size-10 place-items-center rounded-full border border-lime-200/70 font-serif text-xl" />
         <span class="text-sm font-extrabold tracking-tight">SURHUM <span class="text-lime-300">AGRO</span><small class="mt-1 block text-[8px] font-medium tracking-[0.22em] text-white/60">FARMING THE FUTURE</small></span>
       </NuxtLink>
       <p class="mb-3 px-3 text-[9px] font-bold uppercase tracking-[0.2em] text-white/45">Workspace</p>

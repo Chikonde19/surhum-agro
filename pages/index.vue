@@ -39,7 +39,7 @@ const highlights = [
     <header class="site-header">
       <nav class="wrap nav" aria-label="Main navigation">
         <NuxtLink to="/" class="brand" aria-label="SURHUM AGRO home">
-          <span class="brand-mark">S</span>
+          <SiteBrandMark class="brand-mark" />
           <span>SURHUM <b>AGRO</b><small>FARMING THE FUTURE</small></span>
         </NuxtLink>
         <div class="nav-links">
@@ -127,7 +127,7 @@ const highlights = [
 
     <footer class="footer">
       <div class="wrap footer-main">
-        <NuxtLink to="/" class="brand brand-footer"><span class="brand-mark">S</span><span>SURHUM <b>AGRO</b><small>FARMING THE FUTURE</small></span></NuxtLink>
+        <NuxtLink to="/" class="brand brand-footer"><SiteBrandMark class="brand-mark" /><span>SURHUM <b>AGRO</b><small>FARMING THE FUTURE</small></span></NuxtLink>
         <p>Growing agriculture,<br>creating opportunities.</p>
         <div class="footer-links"><NuxtLink to="/products">Products</NuxtLink><NuxtLink to="/about">About us</NuxtLink><NuxtLink to="/#contact">Contact</NuxtLink></div>
       </div>

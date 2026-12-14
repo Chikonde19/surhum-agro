@@ -81,7 +81,7 @@ useHead(() => ({
     <header class="detail-header">
       <nav class="detail-wrap detail-nav" aria-label="Main navigation">
         <NuxtLink to="/" class="detail-brand" aria-label="SURHUM AGRO home">
-          <span class="detail-brand-mark">S</span>
+          <SiteBrandMark class="detail-brand-mark" />
           <span>SURHUM <b>AGRO</b><small>FARMING THE FUTURE</small></span>
         </NuxtLink>
         <div class="detail-nav-links">

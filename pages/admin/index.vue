@@ -11,7 +11,8 @@ const tabs = [
   { id: 'products', label: 'Products' },
   { id: 'customers', label: 'Customers' },
   { id: 'enquiries', label: 'Enquiries' },
-  { id: 'orders', label: 'Order requests' }
+  { id: 'orders', label: 'Order requests' },
+  { id: 'branding', label: 'Website logo' }
 ]
 
 const activeTab = ref('overview')
@@ -30,6 +31,9 @@ const savingEnquiryId = ref('')
 const savingOrderId = ref('')
 const imageInput = ref(null)
 const imageBusy = ref(false)
+const logoInput = ref(null)
+const logoImage = ref('')
+const logoBusy = ref(false)
 const MAX_PRODUCT_IMAGES = 5
 const productForm = reactive({
   id: '', name: '', category: '', summary: '', description: '', image: '', images: [], imageAlt: '', price: '', icon: '🌱', isActive: true
@@ -61,10 +65,71 @@ async function loadAdminData() {
     customers.value = customerList
     enquiries.value = enquiryList
     orders.value = orderList
+    const settings = await $fetch('/api/site-settings').catch(() => ({ logo: '' }))
+    logoImage.value = settings.logo || ''
   } catch (requestError) {
     error.value = requestError?.data?.statusMessage || 'Could not load admin data. Check the database connection and retry.'
   } finally {
     loading.value = false
+  }
+}
+
+async function handleLogoImage(event) {
+  const file = event.target.files?.[0]
+  if (!file) return
+  error.value = ''
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    error.value = 'Choose a JPG, PNG, or WebP logo image.'
+    event.target.value = ''
+    return
+  }
+  if (file.size > 12 * 1024 * 1024) {
+    error.value = 'The logo must be smaller than 12 MB.'
+    event.target.value = ''
+    return
+  }
+  logoBusy.value = true
+  try {
+    const objectUrl = URL.createObjectURL(file)
+    try {
+      const image = new Image()
+      image.src = objectUrl
+      await image.decode()
+      const scale = Math.min(1, 700 / Math.max(image.naturalWidth, image.naturalHeight))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(image.naturalWidth * scale)
+      canvas.height = Math.round(image.naturalHeight * scale)
+      const context = canvas.getContext('2d')
+      if (!context) throw new Error('Could not prepare this image.')
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.82))
+      if (!blob || blob.size > 320 * 1024) throw new Error('Logo is too large after compression. Choose a smaller image.')
+      logoImage.value = await new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(reader.result)
+        reader.onerror = () => reject(new Error('Could not read this image.'))
+        reader.readAsDataURL(blob)
+      })
+    } finally {
+      URL.revokeObjectURL(objectUrl)
+    }
+  } catch (uploadError) {
+    error.value = uploadError.message || 'Could not process this logo.'
+  } finally {
+    logoBusy.value = false
+    event.target.value = ''
+  }
+}
+
+async function saveLogo() {
+  error.value = ''
+  notice.value = ''
+  if (logoBusy.value || !logoImage.value) return
+  try {
+    await $fetch('/api/admin/site-settings', { method: 'PUT', body: { logo: logoImage.value } })
+    notice.value = 'Website logo updated.'
+  } catch (requestError) {
+    error.value = requestError?.data?.statusMessage || 'Could not save the website logo.'
   }
 }
 
@@ -316,6 +381,21 @@ onMounted(loadAdminData)
         <div class="mt-6 rounded-xl border border-[#e3e9de] bg-white p-5 text-sm leading-6 text-[#637064]">
           <h2 class="mb-2 font-bold text-[#294432]">Order workflow</h2>
           <p>Customers submit quote requests from product pages. Review the request, enter a quote amount in ZMW, and update its status. This portal does not take payment or confirm stock automatically.</p>
+        </div>
+      </section>
+
+      <section v-if="activeTab === 'branding'" aria-labelledby="branding-title" class="max-w-2xl rounded-xl border border-[#e3e9de] bg-white p-6 shadow-sm">
+        <h2 id="branding-title" class="font-serif text-2xl text-[#173d2c]">Website logo</h2>
+        <p class="mt-2 text-sm leading-6 text-[#758071]">Upload a logo to replace the “S” mark throughout the public website and customer pages. Use a transparent PNG or WebP for best results.</p>
+        <div class="mt-6 flex min-h-32 items-center justify-center rounded-lg border border-dashed border-[#cfd9c6] bg-[#f8faf5] p-5">
+          <img v-if="logoImage" :src="logoImage" alt="Website logo preview" class="max-h-24 max-w-full object-contain">
+          <span v-else class="grid size-16 place-items-center rounded-full border border-[#83a94b] font-serif text-3xl">S</span>
+        </div>
+        <div class="mt-5 flex flex-wrap items-center gap-3">
+          <input ref="logoInput" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="handleLogoImage">
+          <button type="button" class="rounded-lg border border-[#cfd9c6] px-4 py-2.5 text-xs font-bold text-[#36543a] hover:bg-[#f4f6f0]" :disabled="logoBusy" @click="logoInput?.click()">{{ logoBusy ? 'Preparing…' : 'Choose logo' }}</button>
+          <button type="button" class="rounded-lg bg-[#47733b] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50" :disabled="logoBusy || !logoImage" @click="saveLogo">Save logo</button>
+          <span class="text-xs text-[#758071]">JPG, PNG, WebP · up to 12 MB</span>
         </div>
       </section>
 

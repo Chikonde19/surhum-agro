@@ -1,1 +1,6 @@
 @import "tailwindcss";
+/* Uploaded site logo keeps the dimensions and shape of the existing brand mark. */
+.site-brand-logo {
+  object-fit: contain;
+  padding: 4px;
+}
